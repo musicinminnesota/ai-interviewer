@@ -1,0 +1,1230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>AI Interviewer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #f3f2ee;
+        --card: #ffffff;
+        --surface: #eae8e2;
+        --surface-2: #ddd9d0;
+        --ink: #1b1915;
+        --ink-soft: #57534a;
+        --ink-faint: #8b867c;
+        --line: #ddd8cd;
+        --accent: #bc3527;
+        --accent-deep: #9c2a1f;
+        --accent-ink: #ffffff;
+        --accent-soft: #faece8;
+        --good: #2e7d4f;
+        --mast: #16130f;
+        --mast-ink: #f5f1ea;
+        --mast-soft: rgba(245, 241, 234, .62);
+        --mast-line: rgba(245, 241, 234, .32);
+        --shadow: 0 1px 2px rgba(27, 25, 21, .05), 0 10px 30px rgba(27, 25, 21, .07);
+        --serif: "Newsreader", Georgia, "Times New Roman", serif;
+        --sans: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121110;
+          --card: #1e1c19;
+          --surface: #28251f;
+          --surface-2: #35322b;
+          --ink: #efece4;
+          --ink-soft: #b6b1a4;
+          --ink-faint: #847f73;
+          --line: #3c3931;
+          --accent: #e0684f;
+          --accent-deep: #e0684f;
+          --accent-ink: #221009;
+          --accent-soft: #38221d;
+          --good: #6fce96;
+          --mast: #0a0908;
+          --mast-ink: #f5f1ea;
+          --mast-soft: rgba(245, 241, 234, .6);
+          --mast-line: rgba(245, 241, 234, .3);
+          --shadow: 0 1px 2px rgba(0,0,0,.45), 0 10px 30px rgba(0,0,0,.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.55;
+      }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 10px 20px 64px; }
+      [hidden] { display: none !important; }
+
+      /* ---------- masthead ---------- */
+      .masthead { background: var(--mast); color: var(--mast-ink); border-bottom: 4px solid var(--accent); }
+      .masthead-in {
+        max-width: 760px; margin: 0 auto; padding: 15px 20px;
+        display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      }
+      .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+      .brand-mark {
+        flex: 0 0 auto; width: 34px; height: 34px; border-radius: 8px;
+        background: var(--accent); color: #fff;
+        font-family: var(--serif); font-weight: 700; font-size: 1.2rem;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .brand-name { font-family: var(--serif); font-weight: 700; font-size: 1.3rem; letter-spacing: .01em; white-space: nowrap; }
+      .masthead-tag {
+        flex: 0 0 auto; font-size: .7rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase;
+        color: var(--mast-ink); border: 1px solid var(--mast-line); border-radius: 999px; padding: 6px 11px;
+      }
+      @media (max-width: 480px) {
+        .brand-name { font-size: 1.12rem; }
+        .masthead-tag { display: none; }
+      }
+
+      /* ---------- step indicator ---------- */
+      .steps { display: flex; align-items: center; gap: 10px; margin: 24px 0 30px; }
+      .step { display: flex; align-items: center; gap: 8px; font-size: .86rem; font-weight: 600; color: var(--ink-faint); white-space: nowrap; }
+      .step-n {
+        width: 27px; height: 27px; border-radius: 50%; flex: 0 0 auto;
+        border: 2px solid var(--line); background: var(--card);
+        display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700;
+      }
+      .step.is-active { color: var(--ink); }
+      .step.is-active .step-n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .step.is-done { color: var(--ink-soft); }
+      .step.is-done .step-n { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+      .step-line { flex: 1; height: 2px; background: var(--line); border-radius: 2px; min-width: 12px; }
+      @media (max-width: 480px) { .step { font-size: .78rem; } .step-n { width: 24px; height: 24px; } }
+
+      h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; margin: 0; }
+      h1 { font-size: clamp(2rem, 5.5vw, 2.8rem); letter-spacing: -.01em; }
+      h2 { font-size: 1.45rem; }
+      p { margin: 0; }
+      .lede { color: var(--ink-soft); font-size: 1.07rem; margin-top: 12px; max-width: 60ch; }
+
+      /* ---------- forms ---------- */
+      #profileForm {
+        background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); padding: clamp(20px, 4vw, 32px); margin-top: 26px;
+      }
+      #profileForm .field:first-child { margin-top: 0; }
+      .field { margin-top: 20px; }
+      .field label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
+      .field .hint { font-weight: 400; color: var(--ink-faint); font-size: .83rem; margin-top: 5px; }
+      .req { color: var(--accent); }
+      input[type="text"], input[type="date"], select, textarea {
+        width: 100%; font: inherit; color: var(--ink);
+        background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+        padding: 11px 13px; min-height: 44px;
+      }
+      textarea { min-height: 120px; resize: vertical; line-height: 1.55; }
+      input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+      @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+      .form-error { color: var(--accent); font-size: .9rem; font-weight: 600; margin-top: 14px; min-height: 1.2em; }
+
+      /* ---------- buttons ---------- */
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        font: inherit; font-weight: 600; font-size: .98rem; cursor: pointer;
+        border-radius: 999px; border: 1px solid transparent;
+        padding: 11px 22px; min-height: 46px; text-decoration: none;
+        transition: background .15s ease, border-color .15s ease, transform .1s ease;
+      }
+      .btn:active { transform: scale(.985); }
+      .btn-primary { background: var(--accent); color: var(--accent-ink); }
+      .btn-primary:hover { background: var(--accent-deep); }
+      .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+      .btn-ghost:hover { border-color: var(--ink-faint); }
+      .btn-quiet { background: transparent; color: var(--ink-soft); border-color: transparent; padding: 11px 12px; }
+      .btn-quiet:hover { color: var(--ink); }
+      .btn[disabled] { opacity: .45; cursor: default; transform: none; }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 26px; }
+      .btn-row .spacer { flex: 1; }
+
+      /* ---------- interview ---------- */
+      .progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+      .progress-head .round-name { font-family: var(--serif); font-size: 1.45rem; font-weight: 600; }
+      .progress-head .round-count { color: var(--ink-faint); font-size: .88rem; font-weight: 600; white-space: nowrap; }
+      .bar { height: 8px; background: var(--surface-2); border-radius: 99px; margin: 12px 0 22px; overflow: hidden; }
+      .bar > div { height: 100%; background: var(--accent); border-radius: 99px; transition: width .35s ease; }
+      @media (prefers-reduced-motion: reduce) {
+        .bar > div { transition: none; }
+        .btn { transition: none; }
+        .opt { transition: none; }
+        .opt:hover { transform: none; }
+      }
+
+      #pickZone, #answerZone {
+        background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); padding: clamp(20px, 4vw, 30px);
+      }
+      .host { display: flex; gap: 13px; align-items: flex-start; margin-bottom: 18px; }
+      .avatar {
+        flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%;
+        background: var(--ink); color: var(--bg);
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: .68rem; letter-spacing: .05em;
+      }
+      .host .bubble { padding-top: 2px; }
+      .host .who { font-size: .74rem; font-weight: 700; letter-spacing: .1em; color: var(--accent); margin-bottom: 3px; }
+      .host .says { font-family: var(--serif); font-size: 1.28rem; line-height: 1.4; }
+      .host .says.small { font-size: 1.08rem; }
+
+      .options { display: grid; gap: 12px; margin-top: 6px; counter-reset: optletter; }
+      .opt {
+        text-align: left; font: inherit; cursor: pointer; width: 100%;
+        background: var(--card); border: 1.5px solid var(--line); border-radius: 16px;
+        padding: 17px 18px; display: flex; gap: 14px; align-items: flex-start;
+        counter-increment: optletter;
+        transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+      }
+      .opt:hover { border-color: var(--accent); box-shadow: var(--shadow); transform: translateY(-1px); }
+      .opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .opt .pick {
+        flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%;
+        background: var(--surface); margin-top: 1px;
+        display: flex; align-items: center; justify-content: center;
+        transition: background .15s ease;
+      }
+      .opt .pick::after {
+        content: counter(optletter, upper-alpha);
+        font-weight: 700; font-size: .85rem; color: var(--ink-soft);
+        transition: color .15s ease;
+      }
+      .opt:hover .pick { background: var(--accent); }
+      .opt:hover .pick::after { color: var(--accent-ink); }
+      .opt .q { font-family: var(--serif); font-size: 1.13rem; line-height: 1.45; padding-top: 3px; }
+      .opt-tools { display: flex; gap: 4px; margin-top: 12px; }
+
+      .chosen-q {
+        font-family: var(--serif); font-size: 1.32rem; line-height: 1.42; font-weight: 600;
+        background: var(--accent-soft); border-radius: 14px;
+        padding: 18px 20px; margin: 0 0 18px;
+      }
+      .answer-meta { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+      .word-count { color: var(--ink-faint); font-size: .83rem; }
+      .followup {
+        background: var(--surface); border-radius: 14px; padding: 18px; margin-top: 22px;
+      }
+      .followup .fu-label { font-size: .8rem; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+      .followup .fu-q { font-family: var(--serif); font-size: 1.18rem; line-height: 1.4; margin-bottom: 12px; }
+      .followup textarea { background: var(--card); }
+
+      .done-note { color: var(--good); font-weight: 600; font-size: .92rem; }
+
+      /* ---------- review / article ---------- */
+      .meta-card {
+        background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+        box-shadow: var(--shadow); padding: 20px; margin-top: 24px;
+      }
+      .meta-card .field { margin-top: 14px; }
+      .meta-card .field:first-child { margin-top: 0; }
+      .meta-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: .9rem; color: var(--ink-soft); margin-top: 14px; }
+      .meta-facts b { color: var(--ink); font-weight: 600; }
+      .meta-facts code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; background: var(--surface); padding: 2px 7px; border-radius: 6px; }
+
+      .article {
+        background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); margin-top: 26px;
+        padding: clamp(24px, 5vw, 46px);
+      }
+      .article::before {
+        content: "Music in Minnesota — Artist Interview";
+        display: block; font-size: .74rem; font-weight: 700; letter-spacing: .12em;
+        text-transform: uppercase; color: var(--accent);
+        border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 22px;
+      }
+      .article h2.art-title { font-size: clamp(1.75rem, 4.5vw, 2.4rem); margin-bottom: 16px; }
+      .art-intro { font-size: 1.09rem; line-height: 1.68; color: var(--ink); }
+      .art-intro::first-letter {
+        font-family: var(--serif); font-weight: 700; color: var(--accent);
+        font-size: 3.1em; float: left; line-height: .82; padding: 4px 10px 0 0;
+      }
+      .art-intro-edit { width: 100%; margin-top: 10px; }
+      .qa { margin-top: 30px; }
+      .qa .q-line { font-weight: 700; font-size: 1.02rem; margin-bottom: 8px; }
+      .qa .q-line .who-q { color: var(--accent); }
+      .qa .a-line { font-size: 1.05rem; line-height: 1.68; white-space: pre-wrap; }
+      .qa .a-line .who-a { font-weight: 700; }
+      .qa .fu { margin-top: 16px; padding-left: 16px; border-left: 2px solid var(--line); }
+      .qa textarea { margin-top: 8px; }
+      .edit-row { margin-top: 8px; }
+      .edit-btn {
+        font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
+        background: transparent; border: none; color: var(--accent); padding: 8px 4px; min-height: 36px;
+      }
+      .skipped-note { color: var(--ink-faint); font-style: italic; font-size: .95rem; margin-top: 30px; }
+      .export-bar {
+        position: sticky; bottom: 12px; margin-top: 30px;
+        background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+        box-shadow: var(--shadow); padding: 12px;
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+        padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+      }
+      .export-bar .lbl { font-size: .88rem; font-weight: 700; margin-right: 2px; }
+      .toast {
+        position: fixed; left: 50%; transform: translateX(-50%);
+        bottom: calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: var(--ink); color: var(--bg); font-size: .92rem; font-weight: 600;
+        padding: 11px 20px; border-radius: 999px; box-shadow: var(--shadow); z-index: 50;
+      }
+      .divider { border: none; border-top: 1px solid var(--line); margin: 26px 0 0; }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="masthead-in">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">M</span><span class="brand-name">Music in Minnesota</span></div>
+        <span class="masthead-tag">Artist Interview</span>
+      </div>
+    </header>
+    <div class="wrap">
+
+      <!-- ================= STEP 1 · PROFILE ================= -->
+      <section id="screen-setup">
+        <nav class="steps" aria-label="Progress">
+          <span class="step is-active"><span class="step-n">1</span> Your story</span>
+          <span class="step-line" aria-hidden="true"></span>
+          <span class="step"><span class="step-n">2</span> The interview</span>
+          <span class="step-line" aria-hidden="true"></span>
+          <span class="step"><span class="step-n">3</span> Your article</span>
+        </nav>
+        <h1>Tell the interviewer who you are</h1>
+        <p class="lede">Share your background first. The interviewer reads it, finds the angles that make your story yours, and builds ten rounds of questions around them. In every round you get three questions to choose from — pick the one you actually want to answer, and the interview follows where you lead it.</p>
+
+        <form id="profileForm" novalidate>
+          <div class="grid2">
+            <div class="field">
+              <label for="f-name">Artist or band name <span class="req">*</span></label>
+              <input type="text" id="f-name" autocomplete="off" placeholder="e.g. Mara Ellison" />
+            </div>
+            <div class="field">
+              <label for="f-from">Where are you from?</label>
+              <input type="text" id="f-from" autocomplete="off" placeholder="City, state or country" />
+            </div>
+            <div class="field">
+              <label for="f-genre">Genre / sound</label>
+              <input type="text" id="f-genre" autocomplete="off" placeholder="e.g. indie folk, cinematic pop" />
+            </div>
+            <div class="field">
+              <label for="f-song">A song new listeners should start with</label>
+              <input type="text" id="f-song" autocomplete="off" placeholder="Optional — your gateway song" />
+            </div>
+            <div class="field">
+              <label for="f-project">Current project you're promoting</label>
+              <input type="text" id="f-project" autocomplete="off" placeholder="Title of the release" />
+            </div>
+            <div class="field">
+              <label for="f-ptype">Project type</label>
+              <select id="f-ptype">
+                <option value="album">Album</option>
+                <option value="EP">EP</option>
+                <option value="single">Single</option>
+                <option value="release">Release (other)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-links">Links <span style="font-weight:400; color:var(--ink-faint)">(optional)</span></label>
+            <input type="text" id="f-links" autocomplete="off" placeholder="Spotify, website, socials — however you list them" />
+          </div>
+          <div class="field">
+            <label for="f-bio">Your story <span class="req">*</span></label>
+            <textarea id="f-bio" rows="9" placeholder="Paste your bio or EPK, or write a few honest paragraphs: where you started, what you've lived through, what this music is about, what you're proud of, what's next. The more real this is, the more personal the questions get."></textarea>
+            <p class="hint">This is what the interviewer reads. Details — a former job, a hometown, a loss, a weird recording story — turn into questions written for you instead of questions every artist gets.</p>
+          </div>
+          <p class="form-error" id="formError" role="alert"></p>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Start the interview</button>
+          </div>
+        </form>
+
+      </section>
+
+      <!-- ================= STEP 2 · INTERVIEW ================= -->
+      <section id="screen-interview" hidden>
+        <nav class="steps" aria-label="Progress">
+          <span class="step is-done"><span class="step-n">1</span> Your story</span>
+          <span class="step-line" aria-hidden="true"></span>
+          <span class="step is-active"><span class="step-n">2</span> The interview</span>
+          <span class="step-line" aria-hidden="true"></span>
+          <span class="step"><span class="step-n">3</span> Your article</span>
+        </nav>
+        <div class="progress-head">
+          <span class="round-name" id="roundName">Round</span>
+          <span class="round-count" id="roundCount"></span>
+        </div>
+        <div class="bar"><div id="barFill" style="width:0%"></div></div>
+
+        <div id="pickZone">
+          <div class="host">
+            <div class="avatar" aria-hidden="true">MIM</div>
+            <div class="bubble">
+              <div class="who">YOUR INTERVIEWER</div>
+              <p class="says" id="hostLine"></p>
+              <p class="says small" style="color:var(--ink-soft); margin-top:6px;">Pick the one you'd most like to answer.</p>
+            </div>
+          </div>
+          <div class="options" id="options"></div>
+          <div class="opt-tools">
+            <button type="button" class="btn btn-quiet" id="shuffleBtn">↻&ensp;Shuffle — show me three different ones</button>
+            <span class="spacer" style="flex:1"></span>
+            <button type="button" class="btn btn-quiet" id="skipRoundBtn">Skip this round</button>
+          </div>
+        </div>
+
+        <div id="answerZone" class="answer-zone" hidden>
+          <p class="chosen-q" id="chosenQ"></p>
+          <label for="answerText" style="font-weight:600; font-size:.92rem; display:block; margin-bottom:6px;">Your answer</label>
+          <textarea id="answerText" rows="7" placeholder="Answer like you're talking, not writing a press release. Stories and specifics beat polish — you can edit everything at the end."></textarea>
+          <div class="answer-meta">
+            <span class="word-count" id="wordCount">0 words</span>
+          </div>
+
+          <div class="followup" id="followupBox" hidden>
+            <div class="host" style="margin-bottom:10px;">
+              <div class="avatar" aria-hidden="true">MIM</div>
+              <div class="bubble">
+                <div class="who">ONE FOLLOW-UP</div>
+                <p class="says small" id="followupQ"></p>
+              </div>
+            </div>
+            <textarea id="followupText" rows="4" placeholder="Go a layer deeper — or skip it, no pressure."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="continueBtn">Continue</button>
+            <button type="button" class="btn btn-ghost" id="repickBtn">Pick a different question</button>
+            <span class="spacer"></span>
+            <button type="button" class="btn btn-quiet" id="quitBtn">End &amp; review now</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= STEP 3 · REVIEW ================= -->
+      <section id="screen-review" hidden>
+        <nav class="steps" aria-label="Progress">
+          <span class="step is-done"><span class="step-n">1</span> Your story</span>
+          <span class="step-line" aria-hidden="true"></span>
+          <span class="step is-done"><span class="step-n">2</span> The interview</span>
+          <span class="step-line" aria-hidden="true"></span>
+          <span class="step is-active"><span class="step-n">3</span> Your article</span>
+        </nav>
+        <h1>Here's your interview</h1>
+        <p class="lede">Read it the way a reader will. Edit any answer right in place — then copy it, download it, or send it on its way.</p>
+
+        <div class="meta-card">
+          <div class="field">
+            <label for="r-title">Headline</label>
+            <input type="text" id="r-title" />
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label for="r-date">Preferred publish date <span style="font-weight:400; color:var(--ink-faint)">(optional)</span></label>
+              <input type="date" id="r-date" />
+            </div>
+            <div class="field">
+              <label for="r-song2">Gateway song <span style="font-weight:400; color:var(--ink-faint)">(optional)</span></label>
+              <input type="text" id="r-song2" placeholder="The song new listeners should start with" />
+            </div>
+          </div>
+          <div class="meta-facts" id="metaFacts"></div>
+        </div>
+
+        <article class="article" id="article"></article>
+
+        <div class="export-bar">
+          <span class="lbl">Take it with you:</span>
+          <button type="button" class="btn btn-primary" id="copyBtn">Copy interview</button>
+          <button type="button" class="btn btn-ghost" id="dlBtn">Download (.md)</button>
+          <a class="btn btn-ghost" id="mailBtn" href="#">Email it</a>
+          <span class="spacer" style="flex:1"></span>
+          <button type="button" class="btn btn-quiet" id="restartBtn">Start a new interview</button>
+        </div>
+      </section>
+
+    </div>
+    <div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= utilities ================= */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function hashStr(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shufflePick(rng, arr, n, exclude) {
+    var pool = arr.filter(function (x) { return !exclude || exclude.indexOf(x) === -1; });
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    return pool.slice(0, n);
+  }
+  function wordCount(s) {
+    var m = String(s || "").trim().match(/\S+/g);
+    return m ? m.length : 0;
+  }
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._h);
+    toast._h = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+
+  /* ================= profile analysis ================= */
+  var THEMES = [
+    { key: "grief",   re: /grief|grieving|passed away|lost my|lost his|lost her|death of|died|funeral|mourning|widow/, noun: "loss", title: "Carrying Loss Into Song" },
+    { key: "family",  re: /mother|father|\bmom\b|\bdad\b|grandmother|grandfather|daughter|\bson\b|family|parents|sister|brother/, noun: "family", title: "The Family You Sing About" },
+    { key: "love",    re: /heartbreak|broke my heart|falling in love|married|husband|wife|girlfriend|boyfriend|relationship|divorce/, noun: "love and heartbreak", title: "Love, Without the Easy Answers" },
+    { key: "identity",re: /identity|who I (really )?am|being myself|true self|coming out|authentic|version of myself/, noun: "becoming yourself", title: "Becoming Yourself Out Loud" },
+    { key: "recovery",re: /sober|sobriety|addiction|recovery|alcohol|rehab|drinking/, noun: "the road back", title: "The Long Road Back" },
+    { key: "faith",   re: /\bfaith\b|\bgod\b|church|spiritual|prayer|gospel/, noun: "faith", title: "Faith You Can Hear" },
+    { key: "mind",    re: /anxiety|depression|mental health|therapy|panic attack|burnout|burned out/, noun: "the hard seasons", title: "Singing Through the Hard Seasons" },
+    { key: "hope",    re: /second chance|starting over|start over|rebuild|healing|hope/, noun: "starting over", title: "Starting Over, Out Loud" }
+  ];
+  var INSTRUMENTS = [
+    { re: /acoustic guitar|\bguitar\b/, name: "guitar" },
+    { re: /\bpiano\b|keys\b|keyboard/, name: "piano" },
+    { re: /violin|fiddle/, name: "fiddle" },
+    { re: /\bbanjo\b/, name: "banjo" },
+    { re: /\bcello\b/, name: "cello" },
+    { re: /\bdrums\b|drummer/, name: "drums" },
+    { re: /synth|synthesizer/, name: "synth" },
+    { re: /harmonica/, name: "harmonica" },
+    { re: /trumpet|horns/, name: "trumpet" },
+    { re: /\bbass\b/, name: "bass" }
+  ];
+
+  function analyze(p) {
+    var bio = p.bio || "";
+    var low = " " + bio.toLowerCase() + " ";
+    var themes = [];
+    THEMES.forEach(function (t) { if (t.re.test(low)) themes.push(t); });
+    var instruments = [];
+    INSTRUMENTS.forEach(function (i) { if (i.re.test(low)) instruments.push(i.name); });
+    var facts = {};
+    facts.selfProduced = /self-produc|produced (it|this|the (album|ep|record|single)) myself|everything (is|was) produced/.test(low);
+    facts.homeRecorded = /recorded .{0,60}(at home|bedroom|cabin|kitchen|garage|barn)|bedroom studio|home studio/.test(low);
+    var job = low.match(/work(?:ed|ing)(?: nights)? as an? ([\w ]{3,24}?)(?:,|\.| for| while| and)/) ||
+              low.match(/(?:was|am|been) an? (teacher|line cook|nurse|carpenter|bartender|barista|mechanic|electrician|farmer|driver|cook|designer|engineer|social worker|librarian|paramedic)/);
+    facts.formerJob = job ? job[1].trim() : null;
+    if (!facts.formerJob && /taught|teacher/.test(low)) facts.formerJob = "teacher";
+    var yrs = low.match(/for (?:the (?:past|last) )?(\d{1,2}) years/) || low.match(/(\d{1,2}) years (?:of|as|in)/);
+    facts.years = yrs ? parseInt(yrs[1], 10) : null;
+    var startAge = low.match(/(?:picked up|started|began)[^.!?]{0,40}?(?:at|when I was) (\d{1,2})/);
+    facts.startAge = startAge ? parseInt(startAge[1], 10) : null;
+    var teach = low.match(/taught (?:myself|himself|herself) ([\w ]{2,20}?)(?:,|\.| off| on| from| using| via| and)/);
+    facts.selfTaught = teach ? teach[1].trim() : null;
+    var first = (p.name || "Artist").split(/\s+/)[0];
+    return {
+      themes: themes,
+      primaryTheme: themes.length ? themes[0] : null,
+      instruments: instruments,
+      facts: facts,
+      first: first
+    };
+  }
+
+  /* ================= question banks ================= */
+  /* need: null | "genre" | "from" | "project" | "song" | "instrument" |
+           "theme:<key>" | "fact:selfProduced" | "fact:homeRecorded" | "fact:formerJob" | "fact:years" */
+  var WILDCARDS = [
+    "What's a story from your life that people are always surprised to hear?",
+    "What do you know now that you wish you'd known when you were starting out?",
+    "What's the best compliment your music has ever received — the one that actually stayed with you?",
+    "What are you still trying to figure out as an artist?",
+    "Describe your music in three words — then tell us why you picked those three."
+  ];
+
+  var ROUNDS = [
+    { label: "Where it started", host: "First, let's go back to the beginning.", qs: [
+      { t: "Take us back to the start — what first pulled you toward making music?" },
+      { t: "Was there a specific moment, growing up in {from}, when you knew music was going to be a real part of your life?", need: "from" },
+      { t: "Who was the first person to really hear something in you — and what did they say?" },
+      { t: "What did the earliest version of your music sound like, and how far is it from what you make now?" },
+      { t: "Almost every {genre} artist has a record that changed everything for them. What was yours?", need: "genre" },
+      { t: "The {instrument} ended up at the center of your music. What made that your instrument?", need: "instrument" },
+      { t: "You were a {job} before music took over. What did that chapter give you that you still use?", need: "fact:formerJob" },
+      { t: "When did you write your first real song — the first one that felt honest?" },
+      { t: "You started at {age}. What do you remember about those very first attempts?", need: "fact:startAge" }
+    ]},
+    { label: "The new project", host: "Now let's talk about the work you're putting into the world right now.", qs: [
+      { t: "What is {project} about, at its core — the thing you most want a listener to walk away with?", need: "project" },
+      { t: "Where were you in your life when the songs for {project} started coming?", need: "project" },
+      { t: "Is there a moment on {project} that still hits you every time you hear it back?", need: "project" },
+      { t: "What did you set out to do differently on this {ptype} compared to your earlier work?", need: "project" },
+      { t: "The title {project} — where does it come from?", need: "project" },
+      { t: "If {project} were a place or a season, what would it be — and why does that fit?", need: "project" },
+      { t: "So much of {project} seems to circle {themenoun}. Was that the plan from the start, or did it surface as you wrote?", need: "projectTheme" },
+      { t: "Which song on {project} was the hardest to finish, and what finally unlocked it?", need: "project" },
+      { t: "What is this chapter of your music about, at its core — the thing you most want a listener to walk away with?" },
+      { t: "Where were you in your life when these songs started coming?" }
+    ]},
+    { label: "How it's made", host: "Let's get into how the songs actually get made.", qs: [
+      { t: "Walk us through how a song usually starts for you — words first, melody first, or something else entirely?" },
+      { t: "Where do you do your best writing, and what does that space look like?" },
+      { t: "How do you know when a song is actually finished?" },
+      { t: "You produced {project} yourself. What does having that control give you — and what does it cost you?", need: "fact:selfProduced" },
+      { t: "You recorded close to home instead of in a big studio. How did that setting shape the sound?", need: "fact:homeRecorded" },
+      { t: "What's the strangest thing that's ever ended up in one of your recordings?" },
+      { t: "Do you write for yourself first, or is there a listener in the room with you from the very start?" },
+      { t: "What's a rule you used to follow when writing that you've since thrown out?" },
+      { t: "You taught yourself {skill}. What did learning it the hard way do to your sound?", need: "fact:selfTaught" }
+    ]},
+    { label: "Influences & sound", host: "Every artist is built out of other music. Let's talk about yours.", qs: [
+      { t: "Every artist has influences. Who helped shape your sound, and in what ways?" },
+      { t: "Your sound lives in {genre} but keeps reaching past it. How would you describe it to someone who's never heard you?", need: "genre" },
+      { t: "What's an influence on your music that would genuinely surprise people?" },
+      { t: "Is there an artist you return to when you're stuck — someone whose work resets your compass?" },
+      { t: "How has coming from {from} found its way into your sound?", need: "from" },
+      { t: "The {instrument} can say things words can't. What's something it says in your songs that the lyrics never spell out?", need: "instrument" },
+      { t: "What do you listen to when you're not working on your own music?" },
+      { t: "If you could sit in on one recording session from history, whose would it be — and what would you watch for?" }
+    ]},
+    { label: "The story underneath", host: "This is the round where we go under the songs.", qs: [
+      { t: "There's real loss running through your music. How has writing about it changed your relationship with it?", need: "theme:grief" },
+      { t: "You write about love in a way that isn't simple or tidy. What has love taught you that ended up in these songs?", need: "theme:love" },
+      { t: "So much of your story is about becoming yourself in public. What did that cost — and what did it give back?", need: "theme:identity" },
+      { t: "Family shows up again and again in your songs. What is it about those relationships that keeps pulling you back as a writer?", need: "theme:family" },
+      { t: "You've been open about the road back. What role did music play in it?", need: "theme:recovery" },
+      { t: "Faith runs through your work without ever preaching. How do you hold those two things together?", need: "theme:faith" },
+      { t: "You've written honestly about the hard mental stretches. What do you hope someone in the middle of one hears in your songs?", need: "theme:mind" },
+      { t: "Starting over sits underneath a lot of your writing. How do you think about beginnings now?", need: "theme:hope" },
+      { t: "Staying rooted in {from} seems to sit underneath your writing. How do you think about home now?", need: "from" },
+      { t: "Every artist has a story underneath the songs. What's the one underneath yours?" },
+      { t: "What part of your own story were you most nervous to put into a song — and did you do it anyway?" },
+      { t: "Is there something you've lived through that you haven't written about yet, because you're not ready?" }
+    ]},
+    { label: "The hard parts", host: "Music looks romantic from the outside. Let's talk about the parts that aren't.", qs: [
+      { t: "What's the hardest part of being an independent artist that nobody warns you about?" },
+      { t: "Was there a moment you nearly quit? What pulled you back?" },
+      { t: "What does a bad week look like for you now — and how do you climb out of it?" },
+      { t: "What's something you believed about the music world early on that turned out to be completely wrong?" },
+      { t: "How do you handle the gap between the music you hear in your head and the music you can actually make?" },
+      { t: "What's the most useful 'no' you've ever received?" },
+      { t: "Does imposter syndrome visit you? What do you say to it when it does?" },
+      { t: "You've been at this for {years} years. What keeps you in it on the days it doesn't love you back?", need: "fact:years" }
+    ]},
+    { label: "On stage", host: "Let's talk about the live side of things.", qs: [
+      { t: "What do you want an audience carrying out the door after one of your shows?" },
+      { t: "Tell us about a show that went sideways in a way you still think about." },
+      { t: "Is there a song that changes completely when you play it live?" },
+      { t: "What's the smallest room you've played that meant the most to you?" },
+      { t: "How do you feel in the hour before you go on stage?" },
+      { t: "If someone's coming to see you for the first time, what should they expect?" },
+      { t: "What's the best thing a stranger has ever said to you after a set?" }
+    ]},
+    { label: "Off stage", host: "A few rounds in, let's meet the person behind the artist name.", qs: [
+      { t: "Do you have any hidden talents or unusual quirks your listeners would never guess?" },
+      { t: "What does an ordinary day look like when you're not making music?" },
+      { t: "Your years as a {job} — does any of that world still sneak into your songs?", need: "fact:formerJob" },
+      { t: "What's something you're embarrassingly good at that has nothing to do with music?" },
+      { t: "If you weren't doing this, what would you be doing instead?" },
+      { t: "What do you do to refill the tank when the songs stop coming?" },
+      { t: "Who are you when nobody needs you to be 'the artist'?" },
+      { t: "What's a small, ordinary thing that reliably makes your day?" }
+    ]},
+    { label: "For new listeners", host: "Imagine someone is about to hear you for the very first time.", qs: [
+      { t: "You point new listeners to “{song}” first. Why that one?", need: "song" },
+      { t: "If someone is hearing your music for the first time, what song should they start with — and why that one?" },
+      { t: "What do people most often misunderstand about your music on a first listen?" },
+      { t: "Finish this sentence: “If you like ___, you'll probably like my music.”" },
+      { t: "What do you hope a brand-new listener feels in the first thirty seconds of {project}?", need: "project" },
+      { t: "Is there a song of yours you wish more people would find — the deep cut?" },
+      { t: "How would your best friend describe your music to a stranger?" }
+    ]},
+    { label: "What's next", host: "Last round. Let's look down the road.", qs: [
+      { t: "What can listeners look forward to from you next?" },
+      { t: "Where do you want to be as an artist a year from now — not in numbers, but in feeling?" },
+      { t: "Is there a collaboration, or a room you still dream about playing?" },
+      { t: "What are you working on right now that you probably shouldn't tell us about yet?" },
+      { t: "If this interview is the first thing someone ever reads about you, what do you hope they understand?" },
+      { t: "What question do you wish interviewers would ask you? Go ahead — ask it, and answer it." },
+      { t: "Anything else you'd like to add?" }
+    ]}
+  ];
+
+  var FOLLOWUPS = [
+    { re: /mother|father|\bmom\b|\bdad\b|family|parents|grandmother|grandfather/, q: "You brought family into that. How have they responded to hearing themselves in your songs?" },
+    { re: /first time|the first|first show|first song/, q: "What do you remember most clearly about that first time?" },
+    { re: /quit|give up|gave up|walk away/, q: "Looking back now, what do you think kept you going when quitting was on the table?" },
+    { re: /stage|show|audience|played live|crowd/, q: "What goes through your head in the seconds before the first note?" },
+    { re: /wrote|writing|written|lyrics/, q: "Do you remember where you were when that one arrived?" },
+    { re: /recorded|recording|studio|session/, q: "What did the room sound like on the day that came together?" },
+    { re: /afraid|scared|fear|nervous/, q: "What would you say now to the version of you who was standing in that fear?" }
+  ];
+  var FOLLOWUPS_GENERIC = [
+    "Can you take us into that moment a little more — where were you, and what did it feel like?",
+    "What did that teach you that you still carry with you?",
+    "How is that different now, looking back at it?",
+    "What would you say to someone standing exactly where you stood then?"
+  ];
+
+  /* ================= state ================= */
+  var S = null;
+
+  function newState(profile) {
+    var a = analyze(profile);
+    return {
+      profile: profile,
+      analysis: a,
+      rng: mulberry32(hashStr(profile.name + "|" + profile.bio)),
+      round: 0,
+      shown: ROUNDS.map(function () { return []; }),
+      current: null,        // { options:[strings], picked:string|null }
+      answers: [],          // { round, label, q, a, fq, fa, skipped }
+      followupFor: -1,
+      aiPromise: {},        // round idx -> Promise of the live-AI request for that round
+      aiResult: {}          // round idx -> { options:[...], followUp:string|null }
+    };
+  }
+
+  function eligible(tmpl) {
+    var need = tmpl.need, a = S.analysis, p = S.profile, f = a.facts;
+    if (!need) return true;
+    if (need === "genre") return !!p.genre;
+    if (need === "from") return !!p.from;
+    if (need === "project") return !!p.project;
+    if (need === "song") return !!p.song;
+    if (need === "projectTheme") return !!p.project && !!a.primaryTheme;
+    if (need === "instrument") return a.instruments.length > 0;
+    if (need.indexOf("theme:") === 0) {
+      var k = need.slice(6);
+      return a.themes.some(function (t) { return t.key === k; });
+    }
+    if (need === "fact:selfProduced") return !!f.selfProduced;
+    if (need === "fact:homeRecorded") return !!f.homeRecorded;
+    if (need === "fact:formerJob") return !!f.formerJob;
+    if (need === "fact:years") return !!f.years;
+    if (need === "fact:startAge") return !!f.startAge;
+    if (need === "fact:selfTaught") return !!f.selfTaught;
+    return true;
+  }
+
+  function fill(text) {
+    var p = S.profile, a = S.analysis, f = a.facts;
+    var inst = a.instruments.length ? a.instruments[Math.floor(S.rng() * a.instruments.length)] : "";
+    return text
+      .replace(/\{name\}/g, p.name)
+      .replace(/\{first\}/g, a.first)
+      .replace(/\{genre\}/g, p.genre || "your")
+      .replace(/\{from\}/g, p.from || "")
+      .replace(/\{project\}/g, p.project || "this project")
+      .replace(/\{ptype\}/g, p.ptype || "release")
+      .replace(/\{song\}/g, p.song || "")
+      .replace(/\{instrument\}/g, inst)
+      .replace(/\{job\}/g, f.formerJob || "")
+      .replace(/\{years\}/g, f.years || "")
+      .replace(/\{age\}/g, f.startAge || "")
+      .replace(/\{skill\}/g, f.selfTaught || "")
+      .replace(/\{themenoun\}/g, a.primaryTheme ? a.primaryTheme.noun : "");
+  }
+
+  function roundOptions(idx, fresh) {
+    var round = ROUNDS[idx];
+    var pool = round.qs.filter(eligible);
+    var exclude = fresh ? [] : S.shown[idx];
+    var picks = shufflePick(S.rng, pool, 3, exclude);
+    if (picks.length < 3) {
+      var extra = shufflePick(S.rng, WILDCARDS.map(function (w) { return { t: w }; }), 3 - picks.length,
+        picks.concat(exclude));
+      picks = picks.concat(extra);
+    }
+    picks.forEach(function (pk) { if (S.shown[idx].indexOf(pk) === -1) S.shown[idx].push(pk); });
+    return picks.map(function (pk) { return fill(pk.t); });
+  }
+
+  function followupFor(answer) {
+    for (var i = 0; i < FOLLOWUPS.length; i++) {
+      if (FOLLOWUPS[i].re.test(answer)) return FOLLOWUPS[i].q;
+    }
+    return FOLLOWUPS_GENERIC[Math.floor(S.rng() * FOLLOWUPS_GENERIC.length)];
+  }
+
+  /* ================= live AI (enhancement layer) =================
+     On interview start and on each round the app asks /api/interview for
+     questions written for this artist. Whenever the call fails, times out,
+     or returns nothing usable, the built-in logic above quietly carries on —
+     the artist never sees an error for this. */
+  function artistPayload() {
+    var p = S.profile;
+    return {
+      name: p.name || "",
+      type: "",
+      from: p.from || "",
+      project: p.project ? p.project + (p.ptype ? " (" + p.ptype + ")" : "") : "",
+      sound: p.genre || "",
+      background: p.bio || "",
+      link: p.links || "",
+      gatewaySong: p.song || ""
+    };
+  }
+
+  function historyPayload(extraEntry) {
+    var h = [];
+    S.answers.forEach(function (ans) {
+      if (ans.skipped || !ans.q) return;
+      if (ans.a) h.push({ question: ans.q, answer: ans.a });
+      if (ans.fq && ans.fa) h.push({ question: ans.fq, answer: ans.fa });
+    });
+    if (extraEntry) h.push(extraEntry);
+    return h.slice(-12);
+  }
+
+  // POST to /api/interview for round idx. extraEntry optionally appends the
+  // answer the artist just wrote (not yet committed) to the history, so the
+  // response can include a follow-up about it and questions for the next
+  // round that build on it. Resolves to { options, followUp } or null.
+  function fetchAi(idx, extraEntry, timeoutMs) {
+    if (typeof fetch !== "function") return Promise.resolve(null);
+    var payload = {
+      artist: artistPayload(),
+      round: { number: idx + 1, theme: ROUNDS[idx].label },
+      history: historyPayload(extraEntry)
+    };
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 8000) : null;
+    function done() { if (timer) clearTimeout(timer); }
+    return fetch("/api/interview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      done();
+      if (!data) return null;
+      var opts = [];
+      if (Array.isArray(data.options)) {
+        data.options.forEach(function (q) {
+          if (typeof q === "string" && q.trim() && opts.indexOf(q.trim()) === -1) opts.push(q.trim());
+        });
+      }
+      var fu = (typeof data.followUp === "string" && data.followUp.trim()) ? data.followUp.trim() : null;
+      if (!opts.length && !fu) return null;
+      return { options: opts.slice(0, 3), followUp: fu };
+    }).catch(function () { done(); return null; });
+  }
+
+  // Lead with the AI questions; top up from the built-in ones if the AI
+  // returned fewer than three usable options.
+  function mergeOptions(aiOpts, fallbackOpts) {
+    if (!aiOpts || !aiOpts.length) return null;
+    var out = aiOpts.slice(0, 3);
+    for (var i = 0; i < fallbackOpts.length && out.length < 3; i++) {
+      if (out.indexOf(fallbackOpts[i]) === -1) out.push(fallbackOpts[i]);
+    }
+    return out;
+  }
+
+  // Fire (or reuse) the AI request for a round. When it lands and the artist
+  // is still choosing a question in that round, swap the AI questions in.
+  function requestAiForRound(idx) {
+    var state = S;
+    if (!state.aiPromise[idx]) state.aiPromise[idx] = fetchAi(idx, null, 8000);
+    state.aiPromise[idx].then(function (res) {
+      if (!res || S !== state) return;
+      state.aiResult[idx] = res;
+      if (S.round === idx && S.current && !S.current.picked && !$("pickZone").hidden) {
+        var merged = mergeOptions(res.options, S.current.options);
+        if (merged) { S.current.options = merged; renderOptions(); }
+      }
+    });
+  }
+
+  /* ================= screen flow ================= */
+  function show(id) {
+    ["screen-setup", "screen-interview", "screen-review"].forEach(function (s) {
+      $(s).hidden = s !== id;
+    });
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function startInterview(profile) {
+    S = newState(profile);
+    show("screen-interview");
+    renderRound();
+  }
+
+  function renderRound() {
+    var idx = S.round;
+    var round = ROUNDS[idx];
+    $("roundName").textContent = round.label;
+    $("roundCount").textContent = "Round " + (idx + 1) + " of " + ROUNDS.length;
+    $("barFill").style.width = Math.round((idx / ROUNDS.length) * 100) + "%";
+    $("hostLine").textContent = round.host;
+    S.current = { options: roundOptions(idx, false), picked: null };
+    renderOptions();
+    requestAiForRound(idx);
+    $("pickZone").hidden = false;
+    $("answerZone").hidden = true;
+    $("continueBtn").textContent = "Continue";
+    $("followupBox").hidden = true;
+    $("answerText").value = "";
+    $("followupText").value = "";
+    updateWordCount();
+  }
+
+  function renderOptions() {
+    var box = $("options");
+    box.innerHTML = "";
+    S.current.options.forEach(function (q) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt";
+      b.innerHTML = '<span class="pick" aria-hidden="true"></span><span class="q">' + esc(q) + "</span>";
+      b.addEventListener("click", function () { pickQuestion(q); });
+      box.appendChild(b);
+    });
+  }
+
+  function pickQuestion(q) {
+    S.current.picked = q;
+    $("chosenQ").textContent = q;
+    $("pickZone").hidden = true;
+    $("answerZone").hidden = false;
+    $("followupBox").hidden = true;
+    $("answerText").focus();
+  }
+
+  function maybeFollowup() {
+    var a = $("answerText").value.trim();
+    if (wordCount(a) >= 25 && S.followupFor !== S.round) {
+      S.followupFor = S.round;
+      $("followupQ").textContent = followupFor(a.toLowerCase());
+      $("followupBox").hidden = false;
+      return true;
+    }
+    return false;
+  }
+
+  function commitAndNext() {
+    var a = $("answerText").value.trim();
+    var fq = "", fa = "";
+    if (!$("followupBox").hidden) {
+      fq = $("followupQ").textContent;
+      fa = $("followupText").value.trim();
+    }
+    S.answers.push({
+      round: S.round, label: ROUNDS[S.round].label,
+      q: S.current.picked, a: a, fq: fq, fa: fa, skipped: false
+    });
+    advance();
+  }
+
+  function advance() {
+    if (S.round >= ROUNDS.length - 1) { finishInterview(); return; }
+    S.round++;
+    renderRound();
+  }
+
+  function finishInterview() {
+    $("barFill").style.width = "100%";
+    buildReview();
+    show("screen-review");
+  }
+
+  /* ================= review ================= */
+  function suggestedTitle() {
+    var p = S.profile, a = S.analysis;
+    var themeTitle = a.primaryTheme ? a.primaryTheme.title : "The Stories Behind the Songs";
+    if (p.project) return "“" + p.project + "”: " + a.first + " on " + themeTitle;
+    return p.name + ": " + themeTitle;
+  }
+  function slugify(s) {
+    return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+  function suggestedSlug() {
+    var p = S.profile;
+    return slugify(p.name + (p.project ? " " + p.project : ""));
+  }
+  function buildIntro() {
+    var p = S.profile, a = S.analysis;
+    var bits = [];
+    var who = p.name;
+    if (p.genre && p.from) who += " is a " + p.genre + " artist from " + p.from;
+    else if (p.genre) who += " is a " + p.genre + " artist";
+    else if (p.from) who += " is an artist from " + p.from;
+    bits.push(who + ".");
+    if (p.project) {
+      bits.push("Their latest " + (p.ptype || "release") + ", “" + p.project + ",” is the work at the center of this conversation.");
+    }
+    if (a.primaryTheme) bits.push("Underneath the songs runs a thread of " + a.primaryTheme.noun + " — and " + a.first + " doesn't shy away from it.");
+    bits.push("We caught up with " + a.first + " to talk about the music, the making of it, and the life that feeds it. In each round, " + a.first + " chose which question to answer — so this is the interview they wanted to give.");
+    return bits.join(" ");
+  }
+
+  function buildReview() {
+    var p = S.profile, a = S.analysis;
+    $("r-title").value = suggestedTitle();
+    $("r-song2").value = p.song || "";
+    var facts = [];
+    facts.push("<span><b>Artist:</b> " + esc(p.name) + "</span>");
+    if (p.from) facts.push("<span><b>From:</b> " + esc(p.from) + "</span>");
+    if (p.genre) facts.push("<span><b>Genre:</b> " + esc(p.genre) + "</span>");
+    if (p.project) facts.push("<span><b>Project:</b> " + esc(p.project) + " (" + esc(p.ptype) + ")</span>");
+    var totalWords = S.answers.reduce(function (n, x) { return n + wordCount(x.a) + wordCount(x.fa); }, 0);
+    facts.push("<span><b>Length:</b> " + totalWords + " words of answers</span>");
+    facts.push("<span><b>Suggested slug:</b> <code>" + esc(suggestedSlug()) + "</code></span>");
+    $("metaFacts").innerHTML = facts.join("");
+
+    var art = $("article");
+    var html = "";
+    html += '<h2 class="art-title" id="artTitle">' + esc($("r-title").value) + "</h2>";
+    html += '<p class="art-intro" id="artIntro">' + esc(buildIntro()) + "</p>";
+    html += '<div class="edit-row"><button type="button" class="edit-btn" id="editIntroBtn">Edit intro</button></div>';
+    html += '<div id="introEditWrap" hidden><textarea class="art-intro-edit" id="introEdit" rows="5"></textarea></div>';
+    html += '<hr class="divider" />';
+    var skipped = 0;
+    S.answers.forEach(function (ans, i) {
+      if (ans.skipped) { skipped++; return; }
+      html += '<div class="qa" data-i="' + i + '">';
+      html += '<p class="q-line"><span class="who-q">Interviewer:</span> ' + esc(ans.q) + "</p>";
+      html += '<p class="a-line"><span class="who-a">' + esc(p.name) + ":</span> <span class=\"a-text\">" + esc(ans.a || "(no answer written)") + "</span></p>";
+      if (ans.fq && ans.fa) {
+        html += '<div class="fu"><p class="q-line"><span class="who-q">Interviewer:</span> ' + esc(ans.fq) + "</p>";
+        html += '<p class="a-line"><span class="who-a">' + esc(p.name) + ":</span> <span class=\"fa-text\">" + esc(ans.fa) + "</span></p></div>";
+      }
+      html += '<div class="edit-row"><button type="button" class="edit-btn" data-edit="' + i + '">Edit answer</button></div>';
+      html += '<div class="edit-wrap" hidden><textarea rows="6" data-ta="' + i + '"></textarea>';
+      if (ans.fq) html += '<textarea rows="3" data-tfu="' + i + '" placeholder="Follow-up answer" style="margin-top:8px;"></textarea>';
+      html += "</div></div>";
+    });
+    if (skipped) html += '<p class="skipped-note">' + skipped + " round" + (skipped > 1 ? "s were" : " was") + " skipped — they won't appear in the exported interview.</p>";
+    art.innerHTML = html;
+
+    $("r-title").addEventListener("input", function () {
+      $("artTitle").textContent = this.value;
+      updateMail();
+    });
+    $("editIntroBtn").addEventListener("click", function () {
+      var w = $("introEditWrap"), ta = $("introEdit");
+      if (w.hidden) { ta.value = $("artIntro").textContent; w.hidden = false; this.textContent = "Done editing intro"; ta.focus(); }
+      else { $("artIntro").textContent = ta.value; w.hidden = true; this.textContent = "Edit intro"; }
+    });
+    art.querySelectorAll("[data-edit]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var i = +btn.getAttribute("data-edit");
+        var qa = art.querySelector('.qa[data-i="' + i + '"]');
+        var wrap = qa.querySelector(".edit-wrap");
+        var ta = qa.querySelector("[data-ta]");
+        var tfu = qa.querySelector("[data-tfu]");
+        if (wrap.hidden) {
+          ta.value = S.answers[i].a;
+          if (tfu) tfu.value = S.answers[i].fa || "";
+          wrap.hidden = false; btn.textContent = "Done editing"; ta.focus();
+        } else {
+          S.answers[i].a = ta.value.trim();
+          if (tfu) S.answers[i].fa = tfu.value.trim();
+          qa.querySelector(".a-text").textContent = S.answers[i].a || "(no answer written)";
+          var faEl = qa.querySelector(".fa-text");
+          if (faEl) faEl.textContent = S.answers[i].fa;
+          wrap.hidden = true; btn.textContent = "Edit answer";
+        }
+      });
+    });
+    updateMail();
+  }
+
+  function exportText() {
+    var p = S.profile;
+    var lines = [];
+    lines.push("# " + ($("r-title").value || suggestedTitle()));
+    lines.push("");
+    lines.push("**Artist:** " + p.name);
+    if (p.from) lines.push("**From:** " + p.from);
+    if (p.genre) lines.push("**Genre:** " + p.genre);
+    if (p.project) lines.push("**Project:** " + p.project + " (" + p.ptype + ")");
+    if (p.links) lines.push("**Links:** " + p.links);
+    var song = $("r-song2").value.trim();
+    if (song) lines.push("**Start with:** “" + song + "”");
+    var date = $("r-date").value;
+    if (date) lines.push("**Preferred publish date:** " + date);
+    lines.push("**Suggested slug:** " + suggestedSlug());
+    lines.push("");
+    lines.push($("artIntro") ? $("artIntro").textContent : buildIntro());
+    lines.push("");
+    lines.push("---");
+    S.answers.forEach(function (ans) {
+      if (ans.skipped) return;
+      lines.push("");
+      lines.push("**Interviewer:** " + ans.q);
+      lines.push("");
+      lines.push("**" + p.name + ":** " + (ans.a || ""));
+      if (ans.fq && ans.fa) {
+        lines.push("");
+        lines.push("**Interviewer:** " + ans.fq);
+        lines.push("");
+        lines.push("**" + p.name + ":** " + ans.fa);
+      }
+    });
+    lines.push("");
+    return lines.join("\n");
+  }
+
+  function updateMail() {
+    var subject = encodeURIComponent("Interview: " + ($("r-title").value || S.profile.name));
+    var body = encodeURIComponent(exportText());
+    $("mailBtn").href = "mailto:?subject=" + subject + "&body=" + body;
+  }
+
+  /* ================= events ================= */
+  $("profileForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var profile = {
+      name: $("f-name").value.trim(),
+      from: $("f-from").value.trim(),
+      genre: $("f-genre").value.trim(),
+      song: $("f-song").value.trim(),
+      project: $("f-project").value.trim(),
+      ptype: $("f-ptype").value,
+      links: $("f-links").value.trim(),
+      bio: $("f-bio").value.trim()
+    };
+    if (!profile.name) { $("formError").textContent = "Add the artist or band name to get started."; $("f-name").focus(); return; }
+    if (wordCount(profile.bio) < 25) {
+      $("formError").textContent = "Give the interviewer a little more to work with — a short paragraph or two about the artist (25+ words) makes the questions far more personal.";
+      $("f-bio").focus(); return;
+    }
+    $("formError").textContent = "";
+    startInterview(profile);
+  });
+
+  $("shuffleBtn").addEventListener("click", function () {
+    S.current.options = roundOptions(S.round, false);
+    renderOptions();
+  });
+  $("skipRoundBtn").addEventListener("click", function () {
+    S.answers.push({ round: S.round, label: ROUNDS[S.round].label, q: null, a: "", fq: "", fa: "", skipped: true });
+    advance();
+  });
+  $("repickBtn").addEventListener("click", function () {
+    $("answerZone").hidden = true;
+    $("pickZone").hidden = false;
+  });
+  $("continueBtn").addEventListener("click", function () {
+    var a = $("answerText").value.trim();
+    if (!a) { toast("Write a little something first — or skip the round from the question screen."); return; }
+    if (!$("followupBox").hidden) { commitAndNext(); return; }
+    // First Continue for this answer: a follow-up may be offered before we
+    // move on. Ask the live AI first — one call both reacts to this answer
+    // (follow-up) and writes the next round's questions around it. If the AI
+    // is unavailable or has no follow-up, the built-in logic decides instead.
+    var state = S;
+    var btn = $("continueBtn");
+    var picked = S.current.picked;
+    var nextIdx = S.round + 1;
+    var hasNext = nextIdx < ROUNDS.length;
+    btn.disabled = true;
+    btn.textContent = "One moment…";
+    fetchAi(hasNext ? nextIdx : S.round, { question: picked, answer: a }, 4500).then(function (res) {
+      btn.disabled = false;
+      btn.textContent = "Continue";
+      if (S !== state) return;
+      if (res && hasNext) {
+        // Cache it so the next round renders these questions straight away.
+        state.aiResult[nextIdx] = res;
+        state.aiPromise[nextIdx] = Promise.resolve(res);
+      }
+      if (res && res.followUp) {
+        S.followupFor = S.round;
+        $("followupQ").textContent = res.followUp;
+        $("followupBox").hidden = false;
+        btn.textContent = "Continue to next round";
+        $("followupText").focus();
+        toast("One follow-up before we move on — answer it or just continue.");
+        return;
+      }
+      if (maybeFollowup()) {
+        btn.textContent = "Continue to next round";
+        $("followupText").focus();
+        toast("One follow-up before we move on — answer it or just continue.");
+        return;
+      }
+      commitAndNext();
+    });
+  });
+  $("quitBtn").addEventListener("click", function () {
+    var a = $("answerText").value.trim();
+    if (a && S.current && S.current.picked) {
+      var fq = "", fa = "";
+      if (!$("followupBox").hidden) { fq = $("followupQ").textContent; fa = $("followupText").value.trim(); }
+      S.answers.push({ round: S.round, label: ROUNDS[S.round].label, q: S.current.picked, a: a, fq: fq, fa: fa, skipped: false });
+    }
+    finishInterview();
+  });
+
+  function updateWordCount() {
+    $("wordCount").textContent = wordCount($("answerText").value) + " words";
+  }
+  $("answerText").addEventListener("input", updateWordCount);
+
+  /* review actions */
+  $("copyBtn").addEventListener("click", function () {
+    var txt = exportText();
+    function done() { toast("Interview copied — paste it anywhere."); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt); done(); });
+    } else { fallbackCopy(txt); done(); }
+  });
+  function fallbackCopy(txt) {
+    var ta = document.createElement("textarea");
+    ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  $("dlBtn").addEventListener("click", function () {
+    var blob = new Blob([exportText()], { type: "text/markdown;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = suggestedSlug() + "-interview.md";
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    toast("Downloaded as Markdown.");
+  });
+  $("mailBtn").addEventListener("click", function () { updateMail(); });
+  $("r-date").addEventListener("change", updateMail);
+  $("r-song2").addEventListener("input", updateMail);
+  $("restartBtn").addEventListener("click", function () {
+    S = null;
+    show("screen-setup");
+  });
+})();
+</script>
+  </body>
+</html>
