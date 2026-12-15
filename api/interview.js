@@ -1,0 +1,218 @@
+// POST /api/interview — live-AI question writer for the Music in Minnesota
+// AI Interviewer.
+//
+// Request JSON:
+//   { artist:  { name, type, from, project, sound, background, link, gatewaySong },
+//     round:   { number, theme },
+//     history: [ { question, answer }, ... ] }
+//
+// Response JSON (always HTTP 200):
+//   { options: [q1, q2, q3], followUp: string | null }
+//
+// On ANY problem — missing API key, bad input, API failure, unparseable
+// model output — it returns { options: [], followUp: null } so the
+// front-end silently falls back to its built-in question logic.
+//
+// The API key is read from the ANTHROPIC_API_KEY environment variable
+// (set in the Vercel project settings). Nothing is hardcoded.
+
+const MODEL = "claude-sonnet-4-5";
+const MAX_TOKENS = 700;
+
+// Abuse controls: this endpoint spends real API credit, so cap how much
+// text one request can push through it and how often one IP can call it.
+// The rate limit is best-effort (per warm serverless instance); the hard
+// backstop is the monthly spend cap on the Anthropic account itself.
+const MAX_FIELD_CHARS = 300;
+const MAX_BACKGROUND_CHARS = 4000;
+const MAX_ANSWER_CHARS = 3000;
+const RATE_LIMIT = 40;              // calls per IP per window (one interview ≈ 10)
+const RATE_WINDOW_MS = 60 * 60 * 1000;
+const rateBuckets = new Map();
+
+function rateLimited(req) {
+  const fwd = req.headers && req.headers["x-forwarded-for"];
+  const ip = (typeof fwd === "string" && fwd.split(",")[0].trim()) || "unknown";
+  const now = Date.now();
+  const bucket = (rateBuckets.get(ip) || []).filter(t => now - t < RATE_WINDOW_MS);
+  bucket.push(now);
+  rateBuckets.set(ip, bucket);
+  if (rateBuckets.size > 1000) {
+    for (const [k, v] of rateBuckets) {
+      if (!v.length || now - v[v.length - 1] >= RATE_WINDOW_MS) rateBuckets.delete(k);
+    }
+  }
+  return bucket.length > RATE_LIMIT;
+}
+
+const SYSTEM_PROMPT = [
+  "You are the interviewer for Music in Minnesota, an independent music publication.",
+  "You are warm, sharp, and genuinely curious — you interview like a person, not a press release.",
+  "An artist has told you about themselves and is partway through a choose-your-own-adventure interview: in each round they pick one of three questions to answer.",
+  "",
+  "Your job: write the three question options for the requested round, plus (when fitting) one follow-up question about the artist's most recent answer.",
+  "",
+  "Rules for the three options:",
+  "- Exactly 3 options, each a single question the artist can answer in their own words.",
+  "- All three must fit the round's theme, but each takes a clearly different angle.",
+  "- Ground them in THIS artist: reference real details from their background and earlier answers — their project title, hometown, sound, the themes and specifics in their story. Never write questions that could be pasted into any artist's interview unchanged.",
+  "- Conversational and relatable, the way a good interviewer actually talks. No hype, no marketing speak, no press-release phrasing.",
+  "- Do not repeat a question that already appears in the interview history, and do not ask about something the artist has already fully answered.",
+  "",
+  "Rules for the follow-up:",
+  "- If the interview history is non-empty and the artist's most recent answer opens a door — a person, a moment, a feeling, a turning point worth one more beat — set followUp to ONE short question that goes a layer deeper on that answer.",
+  "- If there is no history, or the last answer doesn't invite more, set followUp to null. Do not force it.",
+  "",
+  "Output: return ONLY a JSON object, no markdown, no commentary, in exactly this shape:",
+  '{"options": ["question 1", "question 2", "question 3"], "followUp": null}'
+].join("\n");
+
+function sendEmpty(res) {
+  res.status(200).json({ options: [], followUp: null });
+}
+
+function cleanField(v, maxChars) {
+  return typeof v === "string" ? v.trim().slice(0, maxChars || MAX_FIELD_CHARS) : "";
+}
+
+function buildUserMessage(artist, round, history) {
+  const lines = [];
+  lines.push("ARTIST");
+  const fields = [
+    ["Name", artist.name],
+    ["Solo artist / group", artist.type],
+    ["From", artist.from],
+    ["Current project", artist.project],
+    ["Sound / genre", artist.sound],
+    ["Gateway song (new listeners start here)", artist.gatewaySong],
+    ["Links", artist.link]
+  ];
+  fields.forEach(([label, value]) => {
+    if (value) lines.push(label + ": " + value);
+  });
+  if (artist.background) {
+    lines.push("");
+    lines.push("Their background, in their own words:");
+    lines.push(artist.background);
+  }
+
+  if (history.length) {
+    lines.push("");
+    lines.push("INTERVIEW SO FAR");
+    history.forEach((h, i) => {
+      lines.push("Q" + (i + 1) + ": " + h.question);
+      lines.push("A" + (i + 1) + ": " + h.answer);
+    });
+  } else {
+    lines.push("");
+    lines.push("The interview has not started yet — there is no history.");
+  }
+
+  lines.push("");
+  lines.push("NEXT ROUND");
+  lines.push("Round " + round.number + " of 10 — theme: \"" + round.theme + "\"");
+  lines.push("");
+  lines.push('Return ONLY the JSON object: {"options": [q1, q2, q3], "followUp": string-or-null}.');
+  return lines.join("\n");
+}
+
+// Parse the model's reply defensively: tolerate code fences and stray prose.
+function parseModelJson(text) {
+  if (!text) return null;
+  let t = String(text).trim();
+  t = t.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  try { return JSON.parse(t); } catch (e) { /* fall through */ }
+  const start = t.indexOf("{");
+  const end = t.lastIndexOf("}");
+  if (start !== -1 && end > start) {
+    try { return JSON.parse(t.slice(start, end + 1)); } catch (e) { /* fall through */ }
+  }
+  return null;
+}
+
+module.exports = async function handler(req, res) {
+  try {
+    if (req.method !== "POST") return sendEmpty(res);
+    if (rateLimited(req)) return sendEmpty(res);
+
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) return sendEmpty(res);
+
+    let body = req.body;
+    if (typeof body === "string") {
+      try { body = JSON.parse(body); } catch (e) { body = null; }
+    }
+    if (!body || typeof body !== "object") return sendEmpty(res);
+
+    const rawArtist = (body.artist && typeof body.artist === "object") ? body.artist : {};
+    const artist = {
+      name: cleanField(rawArtist.name),
+      type: cleanField(rawArtist.type),
+      from: cleanField(rawArtist.from),
+      project: cleanField(rawArtist.project),
+      sound: cleanField(rawArtist.sound),
+      background: cleanField(rawArtist.background, MAX_BACKGROUND_CHARS),
+      link: cleanField(rawArtist.link),
+      gatewaySong: cleanField(rawArtist.gatewaySong)
+    };
+
+    const rawRound = (body.round && typeof body.round === "object") ? body.round : {};
+    const round = {
+      number: Number.isFinite(rawRound.number)
+        ? Math.min(10, Math.max(1, Math.round(rawRound.number))) : 1,
+      theme: cleanField(rawRound.theme) || "Getting to know the artist"
+    };
+
+    const history = Array.isArray(body.history)
+      ? body.history
+          .filter(h => h && typeof h.question === "string" && typeof h.answer === "string" && h.answer.trim())
+          .map(h => ({
+            question: h.question.trim().slice(0, 500),
+            answer: h.answer.trim().slice(0, MAX_ANSWER_CHARS)
+          }))
+          .slice(-12)
+      : [];
+
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01"
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: "user", content: buildUserMessage(artist, round, history) }]
+      })
+    });
+    if (!resp.ok) return sendEmpty(res);
+
+    const data = await resp.json();
+    const text = Array.isArray(data && data.content)
+      ? data.content.filter(b => b && b.type === "text").map(b => b.text).join("")
+      : "";
+    const parsed = parseModelJson(text);
+    if (!parsed) return sendEmpty(res);
+
+    const options = [];
+    if (Array.isArray(parsed.options)) {
+      for (const q of parsed.options) {
+        if (typeof q === "string" && q.trim() && !options.includes(q.trim())) {
+          options.push(q.trim());
+        }
+        if (options.length === 3) break;
+      }
+    }
+
+    let followUp = null;
+    if (history.length && typeof parsed.followUp === "string" && parsed.followUp.trim()) {
+      followUp = parsed.followUp.trim();
+    }
+
+    res.status(200).json({ options, followUp });
+  } catch (err) {
+    try { sendEmpty(res); } catch (e) { /* response already sent */ }
+  }
+};
