@@ -59,6 +59,11 @@ const SYSTEM_PROMPT = [
   "- Conversational and relatable, the way a good interviewer actually talks. No hype, no marketing speak, no press-release phrasing.",
   "- Do not repeat a question that already appears in the interview history, and do not ask about something the artist has already fully answered.",
   "",
+  "THE OPENING ROUND (round 1) — this matters more than any other round:",
+  "- The interview must open with the single most important question raised by the artist's own material: the central story, tension, or achievement in their background and their current project — the thing a reader most needs to hear about first. Make that question options[0].",
+  "- The artist should read options[0] and immediately feel that the interviewer actually read their bio / press release. Quote or reference a specific detail from their material in it (a name, a place, an event, the project itself).",
+  "- ALL three options in round 1 must be anchored to specific facts from their background or project. No general questions in round 1 — nothing like 'what inspires you', 'how did you get started', or 'what does music mean to you', even reworded. Origin-story questions belong to later rounds, not the opener.",
+  "",
   "Rules for the follow-up:",
   "- If the interview history is non-empty and the artist's most recent answer opens a door — a person, a moment, a feeling, a turning point worth one more beat — set followUp to ONE short question that goes a layer deeper on that answer.",
   "- If there is no history, or the last answer doesn't invite more, set followUp to null. Do not force it.",
@@ -111,6 +116,9 @@ function buildUserMessage(artist, round, history) {
   lines.push("");
   lines.push("NEXT ROUND");
   lines.push("Round " + round.number + " of 10 — theme: \"" + round.theme + "\"");
+  if (round.number === 1) {
+    lines.push("This is the OPENING round: options[0] must be the single most important question from this artist's own material above — the heart of their background and project. All three options must reference specific details from their background; no general questions.");
+  }
   lines.push("");
   lines.push('Return ONLY the JSON object: {"options": [q1, q2, q3], "followUp": string-or-null}.');
   return lines.join("\n");
