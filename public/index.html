@@ -425,7 +425,7 @@
           <span class="step is-active"><span class="step-n">3</span> Your article</span>
         </nav>
         <h1>Here's your interview</h1>
-        <p class="lede">Read it the way a reader will. Edit any answer right in place — then copy it, download it, or send it on its way.</p>
+        <p class="lede">Read it the way a reader will. Edit any answer right in place — then submit it to Music in Minnesota for publication.</p>
 
         <div class="meta-card">
           <div class="field">
@@ -448,8 +448,9 @@
         <article class="article" id="article"></article>
 
         <div class="export-bar">
-          <span class="lbl">Take it with you:</span>
-          <button type="button" class="btn btn-primary" id="copyBtn">Copy interview</button>
+          <span class="lbl">Send it in:</span>
+          <button type="button" class="btn btn-primary" id="submitBtn">Submit to Music in Minnesota</button>
+          <button type="button" class="btn btn-ghost" id="copyBtn">Copy interview</button>
           <button type="button" class="btn btn-ghost" id="dlBtn">Download (.md)</button>
           <a class="btn btn-ghost" id="mailBtn" href="#">Email it</a>
           <span class="spacer" style="flex:1"></span>
@@ -1097,7 +1098,7 @@
   function updateMail() {
     var subject = encodeURIComponent("Interview: " + ($("r-title").value || S.profile.name));
     var body = encodeURIComponent(exportText());
-    $("mailBtn").href = "mailto:?subject=" + subject + "&body=" + body;
+    $("mailBtn").href = "mailto:boweber@musicinmn.com?subject=" + subject + "&body=" + body;
   }
 
   /* ================= events ================= */
@@ -1192,6 +1193,54 @@
   $("answerText").addEventListener("input", updateWordCount);
 
   /* review actions */
+  $("submitBtn").addEventListener("click", function () {
+    var btn = $("submitBtn");
+    if (S.submitted || btn.disabled) return;
+    btn.disabled = true;
+    var orig = btn.textContent;
+    btn.textContent = "Submitting…";
+    var p = S.profile;
+    var payload = {
+      profile: {
+        name: p.name || "",
+        from: p.from || "",
+        genre: p.genre || "",
+        project: p.project || "",
+        ptype: p.ptype || "",
+        links: p.links || "",
+        song: p.song || "",
+        bio: p.bio || ""
+      },
+      title: $("r-title").value || suggestedTitle(),
+      slug: suggestedSlug(),
+      intro: $("artIntro") ? $("artIntro").textContent : buildIntro(),
+      prefDate: $("r-date").value || "",
+      gatewaySong: $("r-song2").value.trim(),
+      qa: S.answers.filter(function (ans) { return !ans.skipped; }).map(function (ans) {
+        return { q: ans.q || "", a: ans.a || "", fq: ans.fq || "", fa: ans.fa || "" };
+      }),
+      fullText: exportText()
+    };
+    fetch("/api/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      if (data && data.ok) {
+        S.submitted = true;
+        btn.textContent = "Submitted ✓";
+        toast("Your interview is on its way to Music in Minnesota. Thank you!");
+      } else {
+        btn.disabled = false;
+        btn.textContent = orig;
+        toast("That didn't go through — please use Copy or Email below so your interview isn't lost.");
+      }
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = orig;
+      toast("That didn't go through — please use Copy or Email below so your interview isn't lost.");
+    });
+  });
   $("copyBtn").addEventListener("click", function () {
     var txt = exportText();
     function done() { toast("Interview copied — paste it anywhere."); }
