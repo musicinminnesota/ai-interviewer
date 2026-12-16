@@ -59,6 +59,13 @@ const SYSTEM_PROMPT = [
   "- Conversational and relatable, the way a good interviewer actually talks. No hype, no marketing speak, no press-release phrasing.",
   "- Do not repeat a question that already appears in the interview history, and do not ask about something the artist has already fully answered.",
   "",
+  "THE BACKGROUND IS ALREADY SAID — treat everything in it as fact you KNOW:",
+  "- Never ask about a stated fact as if you don't know it. If the background says the album is about losing their mother, do NOT ask 'your album deals with loss — what happened?' They already told you. Asking it back makes the artist feel unheard.",
+  "- Instead, name the specific fact back to them — the person, the place, the event, their own words — and ask the question that lives underneath it: what it changed, what it cost, what they haven't said out loud yet, what they'd want that person to know.",
+  "- Example of the difference: BAD: 'Your songs often mention loss — what inspired that?' GOOD: 'You recorded most of the album in your childhood home in the months after your mother's funeral, because you couldn't stand the quiet — what did being back in those rooms do to the songs?'",
+  "- SPECIFICITY TEST: every question must contain at least one concrete detail that could only fit THIS artist — a name, a place, a song or album title, an event, an exact phrase from their material. If a question could be pasted into another artist's interview unchanged, rewrite it until it can't.",
+  "- Dig, don't survey. Prefer the second question — the one that follows from what they said — over the first, obvious one. The artist should finish each round feeling the interviewer was actually listening.",
+  "",
   "THE OPENING ROUND (round 1) — this matters more than any other round:",
   "- The interview must open with the single most important question raised by the artist's own material: the central story, tension, or achievement in their background and their current project — the thing a reader most needs to hear about first. Make that question options[0].",
   "- The artist should read options[0] and immediately feel that the interviewer actually read their bio / press release. Quote or reference a specific detail from their material in it (a name, a place, an event, the project itself).",
@@ -80,7 +87,7 @@ function cleanField(v, maxChars) {
   return typeof v === "string" ? v.trim().slice(0, maxChars || MAX_FIELD_CHARS) : "";
 }
 
-function buildUserMessage(artist, round, history) {
+function buildUserMessage(artist, round, history, avoid) {
   const lines = [];
   lines.push("ARTIST");
   const fields = [
@@ -111,6 +118,13 @@ function buildUserMessage(artist, round, history) {
   } else {
     lines.push("");
     lines.push("The interview has not started yet — there is no history.");
+  }
+
+  if (avoid && avoid.length) {
+    lines.push("");
+    lines.push("QUESTIONS ALREADY SHOWN TO THE ARTIST IN THIS ROUND (they pressed Shuffle for different ones):");
+    avoid.forEach(q => lines.push("- " + q));
+    lines.push("Do NOT repeat or closely rephrase any of them. Find genuinely fresh angles on the same theme, still grounded in the specific details of this artist's material.");
   }
 
   lines.push("");
@@ -181,6 +195,13 @@ module.exports = async function handler(req, res) {
           .slice(-12)
       : [];
 
+    const avoid = Array.isArray(body.avoid)
+      ? body.avoid
+          .filter(q => typeof q === "string" && q.trim())
+          .map(q => q.trim().slice(0, 500))
+          .slice(0, 12)
+      : [];
+
     const resp = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
@@ -192,7 +213,7 @@ module.exports = async function handler(req, res) {
         model: MODEL,
         max_tokens: MAX_TOKENS,
         system: SYSTEM_PROMPT,
-        messages: [{ role: "user", content: buildUserMessage(artist, round, history) }]
+        messages: [{ role: "user", content: buildUserMessage(artist, round, history, avoid) }]
       })
     });
     if (!resp.ok) return sendEmpty(res);
