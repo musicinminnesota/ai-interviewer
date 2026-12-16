@@ -15,6 +15,8 @@
 //
 // The API key is read from the ANTHROPIC_API_KEY environment variable
 // (set in the Vercel project settings). Nothing is hardcoded.
+// Dec 16, 2026: key rotated to "ai-interviewer-2" in the console; this
+// commit exists to trigger a fresh deployment that picks up the new value.
 
 const MODEL = "claude-sonnet-5-5";
 const MAX_TOKENS = 700;
