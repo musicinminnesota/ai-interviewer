@@ -571,16 +571,13 @@
   ];
 
   var ROUNDS = [
-    { label: "Where it started", host: "First, let's go back to the beginning.", qs: [
-      { t: "Take us back to the start — what first pulled you toward making music?" },
-      { t: "Was there a specific moment, growing up in {from}, when you knew music was going to be a real part of your life?", need: "from" },
+    { label: "The heart of it", host: "Let's start with the heart of your story.", qs: [
+      { t: "Let's start with {project}. What's the story at the center of it — the thing you most want people to understand about this {ptype}?", need: "project" },
+      { t: "So much of your story is about {themenoun}. Where does that show up most strongly in {project}?", need: "projectTheme" },
+      { t: "What happened in your life that made {project} necessary — why this {ptype}, why now?", need: "project" },
+      { t: "If a listener could only hear one thing about {project} before pressing play, what should it be?", need: "project" },
       { t: "Who was the first person to really hear something in you — and what did they say?" },
-      { t: "What did the earliest version of your music sound like, and how far is it from what you make now?" },
-      { t: "Almost every {genre} artist has a record that changed everything for them. What was yours?", need: "genre" },
-      { t: "The {instrument} ended up at the center of your music. What made that your instrument?", need: "instrument" },
-      { t: "You were a {job} before music took over. What did that chapter give you that you still use?", need: "fact:formerJob" },
-      { t: "When did you write your first real song — the first one that felt honest?" },
-      { t: "You started at {age}. What do you remember about those very first attempts?", need: "fact:startAge" }
+      { t: "You were a {job} before music took over. What did that chapter give you that you still use?", need: "fact:formerJob" }
     ]},
     { label: "The new project", host: "Now let's talk about the work you're putting into the world right now.", qs: [
       { t: "What is {project} about, at its core — the thing you most want a listener to walk away with?", need: "project" },
