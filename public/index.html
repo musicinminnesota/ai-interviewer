@@ -321,10 +321,6 @@
               <input type="text" id="f-genre" autocomplete="off" placeholder="e.g. indie folk, cinematic pop" />
             </div>
             <div class="field">
-              <label for="f-song">A song new listeners should start with</label>
-              <input type="text" id="f-song" autocomplete="off" placeholder="Optional — your gateway song" />
-            </div>
-            <div class="field">
               <label for="f-project">Current project you're promoting</label>
               <input type="text" id="f-project" autocomplete="off" placeholder="Title of the release" />
             </div>
@@ -1105,7 +1101,7 @@
       name: $("f-name").value.trim(),
       from: $("f-from").value.trim(),
       genre: $("f-genre").value.trim(),
-      song: $("f-song").value.trim(),
+      song: "",
       project: $("f-project").value.trim(),
       ptype: $("f-ptype").value,
       links: $("f-links").value.trim(),
