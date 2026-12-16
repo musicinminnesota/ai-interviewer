@@ -16,7 +16,7 @@
 // The API key is read from the ANTHROPIC_API_KEY environment variable
 // (set in the Vercel project settings). Nothing is hardcoded.
 
-const MODEL = "claude-sonnet-4-5";
+const MODEL = "claude-sonnet-5-5";
 const MAX_TOKENS = 700;
 
 // Abuse controls: this endpoint spends real API credit, so cap how much
@@ -158,7 +158,7 @@ module.exports = async function handler(req, res) {
     if (rateLimited(req)) return sendEmpty(res);
 
     const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) return sendEmpty(res);
+    if (!apiKey) { console.error("api/interview: ANTHROPIC_API_KEY is not set"); return sendEmpty(res); }
 
     let body = req.body;
     if (typeof body === "string") {
@@ -216,7 +216,17 @@ module.exports = async function handler(req, res) {
         messages: [{ role: "user", content: buildUserMessage(artist, round, history, avoid) }]
       })
     });
-    if (!resp.ok) return sendEmpty(res);
+    if (!resp.ok) {
+      // Log the failure so it is visible in the Vercel function logs —
+      // the silent-empty fallback hid a dead model ID for a day.
+      let detail = "";
+      try {
+        const errBody = await resp.json();
+        if (errBody && errBody.error) detail = " " + (errBody.error.type || "") + ": " + (errBody.error.message || "");
+      } catch (e) { /* error body unreadable — status alone still helps */ }
+      console.error("api/interview: Anthropic returned " + resp.status + detail);
+      return sendEmpty(res);
+    }
 
     const data = await resp.json();
     const text = Array.isArray(data && data.content)
