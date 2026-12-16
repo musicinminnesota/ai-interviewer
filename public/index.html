@@ -802,12 +802,13 @@
   // answer the artist just wrote (not yet committed) to the history, so the
   // response can include a follow-up about it and questions for the next
   // round that build on it. Resolves to { options, followUp } or null.
-  function fetchAi(idx, extraEntry, timeoutMs) {
+  function fetchAi(idx, extraEntry, timeoutMs, avoid) {
     if (typeof fetch !== "function") return Promise.resolve(null);
     var payload = {
       artist: artistPayload(),
       round: { number: idx + 1, theme: ROUNDS[idx].label },
-      history: historyPayload(extraEntry)
+      history: historyPayload(extraEntry),
+      avoid: Array.isArray(avoid) ? avoid.slice(0, 12) : []
     };
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 8000) : null;
@@ -853,7 +854,11 @@
       state.aiResult[idx] = res;
       if (S.round === idx && S.current && !S.current.picked && !$("pickZone").hidden) {
         var merged = mergeOptions(res.options, S.current.options);
-        if (merged) { S.current.options = merged; renderOptions(); }
+        if (merged) {
+          S.current.options = merged;
+          merged.forEach(function (q) { if (S.shown[idx].indexOf(q) === -1) S.shown[idx].push(q); });
+          renderOptions();
+        }
       }
     });
   }
@@ -1117,8 +1122,30 @@
   });
 
   $("shuffleBtn").addEventListener("click", function () {
-    S.current.options = roundOptions(S.round, false);
-    renderOptions();
+    // Shuffle asks the live AI for three genuinely different questions
+    // first, handing it everything already shown this round as a
+    // do-not-repeat list. The built-in pool only deals if the AI is
+    // unavailable or returns nothing fresh.
+    var idx = S.round;
+    var state = S;
+    var btn = $("shuffleBtn");
+    var label = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = "Thinking of new ones…";
+    fetchAi(idx, null, 12000, state.shown[idx].slice()).then(function (res) {
+      btn.disabled = false;
+      btn.innerHTML = label;
+      if (S !== state || S.round !== idx || !S.current || S.current.picked || $("pickZone").hidden) return;
+      var fresh = res ? res.options.filter(function (q) { return state.shown[idx].indexOf(q) === -1; }) : [];
+      if (fresh.length) {
+        var merged = mergeOptions(fresh, roundOptions(idx, false));
+        S.current.options = merged;
+        merged.forEach(function (q) { if (S.shown[idx].indexOf(q) === -1) S.shown[idx].push(q); });
+      } else {
+        S.current.options = roundOptions(idx, false);
+      }
+      renderOptions();
+    });
   });
   $("skipRoundBtn").addEventListener("click", function () {
     S.answers.push({ round: S.round, label: ROUNDS[S.round].label, q: null, a: "", fq: "", fa: "", skipped: true });
