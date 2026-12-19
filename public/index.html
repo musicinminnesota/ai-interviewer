@@ -125,7 +125,7 @@
       .field label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
       .field .hint { font-weight: 400; color: var(--ink-faint); font-size: .83rem; margin-top: 5px; }
       .req { color: var(--accent); }
-      input[type="text"], input[type="date"], select, textarea {
+      input[type="text"], input[type="email"], input[type="date"], select, textarea {
         width: 100%; font: inherit; color: var(--ink);
         background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
         padding: 11px 13px; min-height: 44px;
@@ -135,6 +135,23 @@
       .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
       @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
       .form-error { color: var(--accent); font-size: .9rem; font-weight: 600; margin-top: 14px; min-height: 1.2em; }
+      .photo-drop {
+        border: 1.5px dashed var(--line); border-radius: 12px; background: var(--bg);
+        padding: 18px; text-align: center; cursor: pointer;
+      }
+      .photo-drop:hover, .photo-drop:focus-visible { border-color: var(--accent); outline: none; }
+      .photo-drop.dragover { border-color: var(--accent); background: var(--accent-soft); }
+      .photo-drop p { margin: 0; }
+      .photo-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+      .photo-thumbs:empty { margin-top: 0; }
+      .photo-thumb { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+      .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .photo-thumb button {
+        position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; min-height: 22px;
+        border: none; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff;
+        font-size: 13px; line-height: 1; padding: 0; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+      }
 
       /* ---------- buttons ---------- */
       .btn {
@@ -304,13 +321,38 @@
           <span class="step"><span class="step-n">3</span> Your article</span>
         </nav>
         <h1>Tell the interviewer who you are</h1>
-        <p class="lede">Share your background first. The interviewer reads it, finds the angles that make your story yours, and builds ten rounds of questions around them. In every round you get three questions to choose from — pick the one you actually want to answer, and the interview follows where you lead it.</p>
+        <p class="lede">Share your background first. The interviewer reads it, finds the angles that make your story yours, and builds ten rounds of questions around them. In most rounds you get three questions to choose from — pick the one you actually want to answer, and the interview follows where you lead it.</p>
 
         <form id="profileForm" novalidate>
           <div class="grid2">
             <div class="field">
               <label for="f-name">Artist or band name <span class="req">*</span></label>
               <input type="text" id="f-name" autocomplete="off" placeholder="e.g. Mara Ellison" />
+            </div>
+            <div class="field">
+              <label for="f-type">Solo artist or group? <span class="req">*</span></label>
+              <select id="f-type">
+                <option value="">Select one…</option>
+                <option value="Solo artist">Solo artist</option>
+                <option value="Group">Group</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-first">First name <span class="req">*</span></label>
+              <input type="text" id="f-first" autocomplete="given-name" placeholder="Your first name" />
+            </div>
+            <div class="field">
+              <label for="f-last">Last name <span class="req">*</span></label>
+              <input type="text" id="f-last" autocomplete="family-name" placeholder="Your last name" />
+            </div>
+            <div class="field">
+              <label for="f-email">Email address <span class="req">*</span></label>
+              <input type="email" id="f-email" autocomplete="email" placeholder="you@example.com" />
+              <p class="hint">For the newsroom only — it never appears in your article.</p>
+            </div>
+            <div class="field">
+              <label for="f-instagram">Instagram <span style="font-weight:400; color:var(--ink-faint)">(optional)</span></label>
+              <input type="text" id="f-instagram" autocomplete="off" placeholder="@yourhandle" />
             </div>
             <div class="field">
               <label for="f-from">Where are you from?</label>
@@ -335,13 +377,28 @@
             </div>
           </div>
           <div class="field">
-            <label for="f-links">Links <span style="font-weight:400; color:var(--ink-faint)">(optional)</span></label>
-            <input type="text" id="f-links" autocomplete="off" placeholder="Spotify, website, socials — however you list them" />
+            <label for="f-links">Links to your music <span style="font-weight:400; color:var(--ink-faint)">(optional)</span></label>
+            <textarea id="f-links" rows="3" placeholder="Streaming profiles, website, videos — one link per line"></textarea>
+            <p class="hint">Links only — streaming profiles, website, videos. One link per line.</p>
           </div>
           <div class="field">
             <label for="f-bio">Your story <span class="req">*</span></label>
-            <textarea id="f-bio" rows="9" placeholder="Paste your bio or EPK, or write a few honest paragraphs: where you started, what you've lived through, what this music is about, what you're proud of, what's next. The more real this is, the more personal the questions get."></textarea>
+            <textarea id="f-bio" rows="9" placeholder="Paste your bio or EPK, or write a few honest paragraphs: who you are, what you've lived through, what this music is about, what you're proud of, what's next. The more real this is, the more personal the questions get."></textarea>
             <p class="hint">This is what the interviewer reads. Details — a former job, a hometown, a loss, a weird recording story — turn into questions written for you instead of questions every artist gets.</p>
+          </div>
+          <div class="field">
+            <label for="f-pubdate">Desired publish date <span style="font-weight:400; color:var(--ink-faint)">(optional)</span></label>
+            <input type="date" id="f-pubdate" />
+            <p class="hint">Leave empty if you have no preference.</p>
+          </div>
+          <div class="field">
+            <label>Photos <span style="font-weight:400; color:var(--ink-faint)">(optional, up to 3)</span></label>
+            <div id="photoDrop" class="photo-drop" tabindex="0" role="button" aria-label="Add photos">
+              <p>Drag &amp; drop photos here, or click to browse</p>
+              <p class="hint">Press photos work best. Up to 3 images.</p>
+            </div>
+            <input type="file" id="f-photos" accept="image/*" multiple hidden />
+            <div id="photoThumbs" class="photo-thumbs"></div>
           </div>
           <p class="form-error" id="formError" role="alert"></p>
           <div class="btn-row">
@@ -385,6 +442,11 @@
 
         <div id="answerZone" class="answer-zone" hidden>
           <p class="chosen-q" id="chosenQ"></p>
+          <div class="field" id="ownQWrap" hidden style="margin:0 0 16px;">
+            <label for="ownQText">Your own question <span style="font-weight:400; color:var(--ink-faint)">(optional)</span></label>
+            <input type="text" id="ownQText" placeholder="The question you wish we'd asked — ask it here, then answer it below" />
+            <p class="hint">Fill this in and it becomes the question for this entry; leave it empty and the question above is used.</p>
+          </div>
           <label for="answerText" style="font-weight:600; font-size:.92rem; display:block; margin-bottom:6px;">Your answer</label>
           <textarea id="answerText" rows="7" placeholder="Answer like you're talking, not writing a press release. Stories and specifics beat polish — you can edit everything at the end."></textarea>
           <div class="answer-meta">
@@ -566,6 +628,27 @@
     "Describe your music in three words — then tell us why you picked those three."
   ];
 
+  /* Legacy questions from the classic MIM interview form. Two of them are
+     guaranteed an option slot in fixed rounds (influences in round 4,
+     advice in round 6); the last two rounds are asked directly, with no
+     options at all. These strings are used word-for-word — do not edit. */
+  var LEGACY_INFLUENCES = "Every artist has influences. Who helped shape your sound, and in what ways? Feel free to elaborate instead of just listing names.";
+  var LEGACY_ADVICE = "If you could give one piece of advice to your younger self starting out in music, what would it be?";
+  var FIXED_OPTION = { 3: LEGACY_INFLUENCES, 5: LEGACY_ADVICE };  // round idx -> guaranteed option
+  var DIRECT_QUESTIONS = {
+    8: "What can listeners look forward to from you?",
+    9: "Anything else you'd like to add? Feel free to create a new question and answer here if we didn't cover enough."
+  };
+
+  // True when an AI-written question is a near-duplicate of a legacy
+  // question that belongs to a different round than idx.
+  function legacyDup(q, idx) {
+    var n = String(q || "").toLowerCase();
+    if (idx !== 3 && (n.indexOf("helped shape your sound") !== -1 || n.indexOf("shape your sound") !== -1)) return true;
+    if (idx !== 5 && n.indexOf("younger self") !== -1) return true;
+    return false;
+  }
+
   var ROUNDS = [
     { label: "The heart of it", host: "Let's start with the heart of your story.", qs: [
       { t: "Let's start with {project}. What's the story at the center of it — the thing you most want people to understand about this {ptype}?", need: "project" },
@@ -599,7 +682,7 @@
       { t: "You taught yourself {skill}. What did learning it the hard way do to your sound?", need: "fact:selfTaught" }
     ]},
     { label: "Influences & sound", host: "Every artist is built out of other music. Let's talk about yours.", qs: [
-      { t: "Every artist has influences. Who helped shape your sound, and in what ways?" },
+      { t: "Every artist has influences. Who helped shape your sound, and in what ways? Feel free to elaborate instead of just listing names." },
       { t: "Your sound lives in {genre} but keeps reaching past it. How would you describe it to someone who's never heard you?", need: "genre" },
       { t: "What's an influence on your music that would genuinely surprise people?" },
       { t: "Is there an artist you return to when you're stuck — someone whose work resets your compass?" },
@@ -651,7 +734,7 @@
       { t: "Who are you when nobody needs you to be 'the artist'?" },
       { t: "What's a small, ordinary thing that reliably makes your day?" }
     ]},
-    { label: "For new listeners", host: "Imagine someone is about to hear you for the very first time.", qs: [
+    { label: "Looking ahead", host: "Almost done. This question goes to every artist — no options this time, just your answer.", qs: [
       { t: "You point new listeners to “{song}” first. Why that one?", need: "song" },
       { t: "If someone is hearing your music for the first time, what song should they start with — and why that one?" },
       { t: "What do people most often misunderstand about your music on a first listen?" },
@@ -660,7 +743,7 @@
       { t: "Is there a song of yours you wish more people would find — the deep cut?" },
       { t: "How would your best friend describe your music to a stranger?" }
     ]},
-    { label: "What's next", host: "Last round. Let's look down the road.", qs: [
+    { label: "Anything else", host: "Last round — the floor is yours.", qs: [
       { t: "What can listeners look forward to from you next?" },
       { t: "Where do you want to be as an artist a year from now — not in numbers, but in feeling?" },
       { t: "Is there a collaboration, or a room you still dream about playing?" },
@@ -758,7 +841,14 @@
       picks = picks.concat(extra);
     }
     picks.forEach(function (pk) { if (S.shown[idx].indexOf(pk) === -1) S.shown[idx].push(pk); });
-    return picks.map(function (pk) { return fill(pk.t); });
+    var out = picks.map(function (pk) { return fill(pk.t); });
+    var fixed = FIXED_OPTION[idx];
+    if (fixed) {
+      // Guaranteed legacy option, always first in its round.
+      out = [fixed].concat(out.filter(function (q) { return q !== fixed; })).slice(0, 3);
+      if (S.shown[idx].indexOf(fixed) === -1) S.shown[idx].push(fixed);
+    }
+    return out;
   }
 
   function followupFor(answer) {
@@ -775,14 +865,17 @@
      the artist never sees an error for this. */
   function artistPayload() {
     var p = S.profile;
+    // The listen/reader link for the interviewer is the first link the
+    // artist listed; the full list still travels with the submission.
+    var firstLink = (p.links || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean)[0] || "";
     return {
       name: p.name || "",
-      type: "",
+      type: p.type || "",
       from: p.from || "",
       project: p.project ? p.project + (p.ptype ? " (" + p.ptype + ")" : "") : "",
       sound: p.genre || "",
       background: p.bio || "",
-      link: p.links || "",
+      link: firstLink,
       gatewaySong: p.song || ""
     };
   }
@@ -804,11 +897,18 @@
   // round that build on it. Resolves to { options, followUp } or null.
   function fetchAi(idx, extraEntry, timeoutMs, avoid) {
     if (typeof fetch !== "function") return Promise.resolve(null);
+    var avoidList = Array.isArray(avoid) ? avoid.slice(0, 12) : [];
+    // The legacy questions are reserved for their own rounds — list them
+    // as do-not-repeats everywhere else so the AI doesn't re-ask them
+    // (or near-duplicates of them) in the wrong round.
+    [LEGACY_INFLUENCES, LEGACY_ADVICE].forEach(function (q) {
+      if (FIXED_OPTION[idx] !== q && avoidList.indexOf(q) === -1) avoidList.push(q);
+    });
     var payload = {
       artist: artistPayload(),
       round: { number: idx + 1, theme: ROUNDS[idx].label },
       history: historyPayload(extraEntry),
-      avoid: Array.isArray(avoid) ? avoid.slice(0, 12) : []
+      avoid: avoidList.slice(0, 12)
     };
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 8000) : null;
@@ -824,8 +924,13 @@
       var opts = [];
       if (Array.isArray(data.options)) {
         data.options.forEach(function (q) {
-          if (typeof q === "string" && q.trim() && opts.indexOf(q.trim()) === -1) opts.push(q.trim());
+          if (typeof q === "string" && q.trim() && opts.indexOf(q.trim()) === -1 && !legacyDup(q, idx)) opts.push(q.trim());
         });
+      }
+      var fixed = FIXED_OPTION[idx];
+      if (fixed) {
+        // The guaranteed legacy option leads its round, whatever the AI sent.
+        opts = [fixed].concat(opts.filter(function (q) { return q !== fixed; })).slice(0, 3);
       }
       var fu = (typeof data.followUp === "string" && data.followUp.trim()) ? data.followUp.trim() : null;
       if (!opts.length && !fu) return null;
@@ -848,6 +953,7 @@
   // is still choosing a question in that round, swap the AI questions in.
   function requestAiForRound(idx) {
     var state = S;
+    if (!state || DIRECT_QUESTIONS[idx]) return;  // direct rounds have no options to write
     if (!state.aiPromise[idx]) state.aiPromise[idx] = fetchAi(idx, null, 8000);
     state.aiPromise[idx].then(function (res) {
       if (!res || S !== state) return;
@@ -884,15 +990,30 @@
     $("roundCount").textContent = "Round " + (idx + 1) + " of " + ROUNDS.length;
     $("barFill").style.width = Math.round((idx / ROUNDS.length) * 100) + "%";
     $("hostLine").textContent = round.host;
+    $("continueBtn").textContent = "Continue";
+    $("followupBox").hidden = true;
+    $("answerText").value = "";
+    $("followupText").value = "";
+    if (DIRECT_QUESTIONS[idx]) {
+      // Wrap-up rounds: one fixed question, asked directly — no picking.
+      S.current = { options: [], picked: DIRECT_QUESTIONS[idx], direct: true };
+      $("chosenQ").textContent = DIRECT_QUESTIONS[idx];
+      $("ownQWrap").hidden = idx !== 9;
+      if (idx === 9) $("ownQText").value = "";
+      $("repickBtn").hidden = true;
+      $("pickZone").hidden = true;
+      $("answerZone").hidden = false;
+      updateWordCount();
+      $("answerText").focus();
+      return;
+    }
+    $("ownQWrap").hidden = true;
+    $("repickBtn").hidden = false;
     S.current = { options: roundOptions(idx, false), picked: null };
     renderOptions();
     requestAiForRound(idx);
     $("pickZone").hidden = false;
     $("answerZone").hidden = true;
-    $("continueBtn").textContent = "Continue";
-    $("followupBox").hidden = true;
-    $("answerText").value = "";
-    $("followupText").value = "";
     updateWordCount();
   }
 
@@ -929,6 +1050,16 @@
     return false;
   }
 
+  // The question an answer belongs to. In the final round the artist may
+  // supply their own question; theirs wins when they've written one.
+  function currentQuestion() {
+    if (S.round === 9 && S.current && S.current.direct) {
+      var own = $("ownQText").value.trim();
+      if (own) return own;
+    }
+    return S.current ? S.current.picked : null;
+  }
+
   function commitAndNext() {
     var a = $("answerText").value.trim();
     var fq = "", fa = "";
@@ -938,7 +1069,7 @@
     }
     S.answers.push({
       round: S.round, label: ROUNDS[S.round].label,
-      q: S.current.picked, a: a, fq: fq, fa: fa, skipped: false
+      q: currentQuestion(), a: a, fq: fq, fa: fa, skipped: false
     });
     advance();
   }
@@ -989,8 +1120,10 @@
     var p = S.profile, a = S.analysis;
     $("r-title").value = suggestedTitle();
     $("r-song2").value = p.song || "";
+    $("r-date").value = p.publishDate || "";
     var facts = [];
     facts.push("<span><b>Artist:</b> " + esc(p.name) + "</span>");
+    if (p.type) facts.push("<span><b>Type:</b> " + esc(p.type) + "</span>");
     if (p.from) facts.push("<span><b>From:</b> " + esc(p.from) + "</span>");
     if (p.genre) facts.push("<span><b>Genre:</b> " + esc(p.genre) + "</span>");
     if (p.project) facts.push("<span><b>Project:</b> " + esc(p.project) + " (" + esc(p.ptype) + ")</span>");
@@ -1104,15 +1237,26 @@
     e.preventDefault();
     var profile = {
       name: $("f-name").value.trim(),
+      firstName: $("f-first").value.trim(),
+      lastName: $("f-last").value.trim(),
+      email: $("f-email").value.trim(),
+      type: $("f-type").value,
+      instagram: $("f-instagram").value.trim(),
       from: $("f-from").value.trim(),
       genre: $("f-genre").value.trim(),
       song: "",
       project: $("f-project").value.trim(),
       ptype: $("f-ptype").value,
       links: $("f-links").value.trim(),
+      publishDate: $("f-pubdate").value,
       bio: $("f-bio").value.trim()
     };
     if (!profile.name) { $("formError").textContent = "Add the artist or band name to get started."; $("f-name").focus(); return; }
+    if (!profile.type) { $("formError").textContent = "Tell us whether this is a solo artist or a group."; $("f-type").focus(); return; }
+    if (!profile.firstName) { $("formError").textContent = "Add your first name — the newsroom needs to know who's submitting."; $("f-first").focus(); return; }
+    if (!profile.lastName) { $("formError").textContent = "Add your last name — the newsroom needs to know who's submitting."; $("f-last").focus(); return; }
+    if (!profile.email) { $("formError").textContent = "Add an email address so the newsroom can reach you."; $("f-email").focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email)) { $("formError").textContent = "That email address doesn't look quite right — check it and try again."; $("f-email").focus(); return; }
     if (wordCount(profile.bio) < 25) {
       $("formError").textContent = "Give the interviewer a little more to work with — a short paragraph or two about the artist (25+ words) makes the questions far more personal.";
       $("f-bio").focus(); return;
@@ -1157,6 +1301,18 @@
   });
   $("continueBtn").addEventListener("click", function () {
     var a = $("answerText").value.trim();
+    if (S.current && S.current.direct) {
+      // Direct wrap-up rounds have no question screen to skip from:
+      // an empty answer simply skips the round, and there is no
+      // follow-up — the answer commits as written.
+      if (!a) {
+        S.answers.push({ round: S.round, label: ROUNDS[S.round].label, q: null, a: "", fq: "", fa: "", skipped: true });
+        advance();
+        return;
+      }
+      commitAndNext();
+      return;
+    }
     if (!a) { toast("Write a little something first — or skip the round from the question screen."); return; }
     if (!$("followupBox").hidden) { commitAndNext(); return; }
     // First Continue for this answer: a follow-up may be offered before we
@@ -1202,7 +1358,7 @@
     if (a && S.current && S.current.picked) {
       var fq = "", fa = "";
       if (!$("followupBox").hidden) { fq = $("followupQ").textContent; fa = $("followupText").value.trim(); }
-      S.answers.push({ round: S.round, label: ROUNDS[S.round].label, q: S.current.picked, a: a, fq: fq, fa: fa, skipped: false });
+      S.answers.push({ round: S.round, label: ROUNDS[S.round].label, q: currentQuestion(), a: a, fq: fq, fa: fa, skipped: false });
     }
     finishInterview();
   });
@@ -1212,39 +1368,133 @@
   }
   $("answerText").addEventListener("input", updateWordCount);
 
+  /* ================= intake photos =================
+     Photos are held as original data URLs while the artist works; they
+     are downscaled to JPEG (max 1600px wide) only at submit time and
+     sent in the /api/submit payload. */
+  var PHOTOS = [];  // [{ name, dataUrl }]
+
+  function renderPhotoThumbs() {
+    var box = $("photoThumbs");
+    box.innerHTML = "";
+    PHOTOS.forEach(function (ph, i) {
+      var d = document.createElement("div");
+      d.className = "photo-thumb";
+      var img = document.createElement("img");
+      img.src = ph.dataUrl;
+      img.alt = ph.name || "Uploaded photo";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "×";
+      btn.setAttribute("aria-label", "Remove photo");
+      btn.addEventListener("click", function () {
+        PHOTOS.splice(i, 1);
+        renderPhotoThumbs();
+      });
+      d.appendChild(img);
+      d.appendChild(btn);
+      box.appendChild(d);
+    });
+  }
+
+  function addPhotoFiles(files) {
+    var imgs = Array.prototype.filter.call(files || [], function (f) { return /^image\//.test(f.type); });
+    if (!imgs.length) return;
+    var room = 3 - PHOTOS.length;
+    if (room <= 0) { toast("Up to 3 photos — remove one to add another."); return; }
+    if (imgs.length > room) toast("Only the first " + room + " will be kept — 3 photos max.");
+    imgs.slice(0, room).forEach(function (f) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        PHOTOS.push({ name: f.name, dataUrl: String(reader.result) });
+        renderPhotoThumbs();
+      };
+      reader.readAsDataURL(f);
+    });
+  }
+
+  $("photoDrop").addEventListener("click", function () { $("f-photos").click(); });
+  $("photoDrop").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("f-photos").click(); }
+  });
+  $("photoDrop").addEventListener("dragover", function (e) {
+    e.preventDefault();
+    $("photoDrop").classList.add("dragover");
+  });
+  $("photoDrop").addEventListener("dragleave", function () { $("photoDrop").classList.remove("dragover"); });
+  $("photoDrop").addEventListener("drop", function (e) {
+    e.preventDefault();
+    $("photoDrop").classList.remove("dragover");
+    if (e.dataTransfer) addPhotoFiles(e.dataTransfer.files);
+  });
+  $("f-photos").addEventListener("change", function () {
+    addPhotoFiles(this.files);
+    this.value = "";
+  });
+
+  function downscalePhoto(dataUrl) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (w > 1600) { h = Math.round(h * 1600 / w); w = 1600; }
+          var c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL("image/jpeg", 0.85));
+        } catch (err) { resolve(null); }
+      };
+      img.onerror = function () { resolve(null); };
+      img.src = dataUrl;
+    });
+  }
+
   /* review actions */
   $("submitBtn").addEventListener("click", function () {
     var btn = $("submitBtn");
     if (S.submitted || btn.disabled) return;
     btn.disabled = true;
     var orig = btn.textContent;
-    btn.textContent = "Submitting…";
     var p = S.profile;
-    var payload = {
-      profile: {
-        name: p.name || "",
-        from: p.from || "",
-        genre: p.genre || "",
-        project: p.project || "",
-        ptype: p.ptype || "",
+    btn.textContent = "Preparing…";
+    var photoJobs = PHOTOS.map(function (ph) { return downscalePhoto(ph.dataUrl); });
+    Promise.all(photoJobs).then(function (downsized) {
+      btn.textContent = "Submitting…";
+      var payload = {
+        profile: {
+          name: p.name || "",
+          from: p.from || "",
+          genre: p.genre || "",
+          project: p.project || "",
+          ptype: p.ptype || "",
+          links: p.links || "",
+          song: p.song || "",
+          bio: p.bio || ""
+        },
+        email: p.email || "",
+        firstName: p.firstName || "",
+        lastName: p.lastName || "",
+        soloOrGroup: p.type || "",
         links: p.links || "",
-        song: p.song || "",
-        bio: p.bio || ""
-      },
-      title: $("r-title").value || suggestedTitle(),
-      slug: suggestedSlug(),
-      intro: $("artIntro") ? $("artIntro").textContent : buildIntro(),
-      prefDate: $("r-date").value || "",
-      gatewaySong: $("r-song2").value.trim(),
-      qa: S.answers.filter(function (ans) { return !ans.skipped; }).map(function (ans) {
-        return { q: ans.q || "", a: ans.a || "", fq: ans.fq || "", fa: ans.fa || "" };
-      }),
-      fullText: exportText()
-    };
-    fetch("/api/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
+        instagram: p.instagram || "",
+        publishDate: $("r-date").value || p.publishDate || "",
+        photos: downsized.filter(Boolean),
+        title: $("r-title").value || suggestedTitle(),
+        slug: suggestedSlug(),
+        intro: $("artIntro") ? $("artIntro").textContent : buildIntro(),
+        prefDate: $("r-date").value || "",
+        gatewaySong: $("r-song2").value.trim(),
+        qa: S.answers.filter(function (ans) { return !ans.skipped; }).map(function (ans) {
+          return { q: ans.q || "", a: ans.a || "", fq: ans.fq || "", fa: ans.fa || "" };
+        }),
+        fullText: exportText()
+      };
+      return fetch("/api/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
     }).then(function (r) { return r.json(); }).then(function (data) {
       if (data && data.ok) {
         S.submitted = true;
