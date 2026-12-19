@@ -32,6 +32,16 @@ const RATE_LIMIT = 40;              // calls per IP per window (one interview �
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 const rateBuckets = new Map();
 
+// Legacy questions from the classic MIM interview form, reserved for
+// fixed rounds: influences in round 4, advice in round 6. Each must
+// appear word-for-word as one of that round's three options (enforced
+// after the model reply is parsed, not just requested in the prompt),
+// and neither may be re-asked, in any form, in any other round.
+const LEGACY_BY_ROUND = {
+  4: "Every artist has influences. Who helped shape your sound, and in what ways? Feel free to elaborate instead of just listing names.",
+  6: "If you could give one piece of advice to your younger self starting out in music, what would it be?"
+};
+
 function rateLimited(req) {
   const fwd = req.headers && req.headers["x-forwarded-for"];
   const ip = (typeof fwd === "string" && fwd.split(",")[0].trim()) || "unknown";
@@ -72,6 +82,11 @@ const SYSTEM_PROMPT = [
   "- The interview must open with the single most important question raised by the artist's own material: the central story, tension, or achievement in their background and their current project — the thing a reader most needs to hear about first. Make that question options[0].",
   "- The artist should read options[0] and immediately feel that the interviewer actually read their bio / press release. Quote or reference a specific detail from their material in it (a name, a place, an event, the project itself).",
   "- ALL three options in round 1 must be anchored to specific facts from their background or project. No general questions in round 1 — nothing like 'what inspires you', 'how did you get started', or 'what does music mean to you', even reworded. Origin-story questions belong to later rounds, not the opener.",
+  "",
+  "RESERVED LEGACY QUESTIONS — two questions from this publication's classic interview form are set aside for fixed rounds:",
+  "- Round 4 must include, word for word, as one of its three options: \"Every artist has influences. Who helped shape your sound, and in what ways? Feel free to elaborate instead of just listing names.\"",
+  "- Round 6 must include, word for word, as one of its three options: \"If you could give one piece of advice to your younger self starting out in music, what would it be?\"",
+  "- In every OTHER round, never ask a near-duplicate of either one: no other influences question, and no other advice-to-a-younger-self question, however reworded. Those two topics are already covered by the reserved questions.",
   "",
   "Rules for the follow-up:",
   "- If the interview history is non-empty and the artist's most recent answer opens a door — a person, a moment, a feeling, a turning point worth one more beat — set followUp to ONE short question that goes a layer deeper on that answer.",
@@ -124,7 +139,7 @@ function buildUserMessage(artist, round, history, avoid) {
 
   if (avoid && avoid.length) {
     lines.push("");
-    lines.push("QUESTIONS ALREADY SHOWN TO THE ARTIST IN THIS ROUND (they pressed Shuffle for different ones):");
+    lines.push("QUESTIONS TO AVOID (already shown to the artist, or reserved legacy questions belonging to other rounds):");
     avoid.forEach(q => lines.push("- " + q));
     lines.push("Do NOT repeat or closely rephrase any of them. Find genuinely fresh angles on the same theme, still grounded in the specific details of this artist's material.");
   }
@@ -134,6 +149,9 @@ function buildUserMessage(artist, round, history, avoid) {
   lines.push("Round " + round.number + " of 10 — theme: \"" + round.theme + "\"");
   if (round.number === 1) {
     lines.push("This is the OPENING round: options[0] must be the single most important question from this artist's own material above — the heart of their background and project. All three options must reference specific details from their background; no general questions.");
+  }
+  if (LEGACY_BY_ROUND[round.number]) {
+    lines.push("This round MUST include this question word for word as options[0]: \"" + LEGACY_BY_ROUND[round.number] + "\" Write the other two options around it, on the round's theme, grounded in this artist's material.");
   }
   lines.push("");
   lines.push('Return ONLY the JSON object: {"options": [q1, q2, q3], "followUp": string-or-null}.');
@@ -237,7 +255,7 @@ module.exports = async function handler(req, res) {
     const parsed = parseModelJson(text);
     if (!parsed) return sendEmpty(res);
 
-    const options = [];
+    let options = [];
     if (Array.isArray(parsed.options)) {
       for (const q of parsed.options) {
         if (typeof q === "string" && q.trim() && !options.includes(q.trim())) {
@@ -245,6 +263,13 @@ module.exports = async function handler(req, res) {
         }
         if (options.length === 3) break;
       }
+    }
+
+    // Enforce the reserved legacy question for rounds 4 and 6, whatever
+    // the model sent: it leads the round, word for word.
+    const fixed = LEGACY_BY_ROUND[round.number];
+    if (fixed) {
+      options = [fixed].concat(options.filter(q => q !== fixed)).slice(0, 3);
     }
 
     let followUp = null;
