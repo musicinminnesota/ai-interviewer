@@ -7,7 +7,7 @@
 //   { profile: { name, from, genre, project, ptype, links, song, bio },
 //     email, firstName, lastName, soloOrGroup, links, instagram,
 //     publishDate, photos: [dataURL, ...] (max 3, JPEG data URLs),
-//     title, slug, intro, prefDate, gatewaySong,
+//     title, slug, intro, prefDate,
 //     qa: [ { q, a, fq, fa }, ... ], fullText }
 //
 // Photos are uploaded to the WordPress media library before the draft
@@ -107,9 +107,6 @@ function buildPostHtml(payload, bodyPhotoUrls) {
       parts.push(answerHtml(name, item.fa));
     }
   });
-  if (payload.gatewaySong) {
-    parts.push("<p><strong>Start with:</strong> &ldquo;" + esc(payload.gatewaySong) + "&rdquo;</p>");
-  }
   for (let i = 1; i < extra.length; i++) parts.push(imgHtml(extra[i], name));
   return parts.join("\n");
 }
@@ -249,7 +246,6 @@ module.exports = async function handler(req, res) {
     slug: str(body.slug, MAX_FIELD_CHARS),
     intro: str(body.intro, MAX_INTRO_CHARS),
     prefDate: str(body.prefDate, 40),
-    gatewaySong: str(body.gatewaySong, MAX_FIELD_CHARS),
     qa: qaIn.map(item => ({
       q: str(item && item.q, MAX_FIELD_CHARS * 2),
       a: str(item && item.a, MAX_ANSWER_CHARS),
