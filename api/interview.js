@@ -2,7 +2,7 @@
 // AI Interviewer.
 //
 // Request JSON:
-//   { artist:  { name, type, from, project, sound, background, link, gatewaySong },
+//   { artist:  { name, type, from, project, sound, background, link },
 //     round:   { number, theme },
 //     history: [ { question, answer }, ... ] }
 //
@@ -113,7 +113,6 @@ function buildUserMessage(artist, round, history, avoid) {
     ["From", artist.from],
     ["Current project", artist.project],
     ["Sound / genre", artist.sound],
-    ["Gateway song (new listeners start here)", artist.gatewaySong],
     ["Links", artist.link]
   ];
   fields.forEach(([label, value]) => {
@@ -194,8 +193,7 @@ module.exports = async function handler(req, res) {
       project: cleanField(rawArtist.project),
       sound: cleanField(rawArtist.sound),
       background: cleanField(rawArtist.background, MAX_BACKGROUND_CHARS),
-      link: cleanField(rawArtist.link),
-      gatewaySong: cleanField(rawArtist.gatewaySong)
+      link: cleanField(rawArtist.link)
     };
 
     const rawRound = (body.round && typeof body.round === "object") ? body.round : {};
